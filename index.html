@@ -355,28 +355,62 @@
 
     <!-- Top Application Header -->
     <header id="app-header"
-        class="hidden no-print sticky top-0 z-30 bg-white/85 backdrop-blur-xl border-b border-zinc-200/80">
-        <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-2.5 sm:py-0 sm:h-16 flex flex-wrap sm:grid sm:grid-cols-[1fr_auto_1fr] items-center justify-between gap-2 sm:gap-3">
-            <!-- Brand & Storage Status -->
-            <div class="flex items-center gap-2 sm:gap-3 min-w-0 justify-self-start order-1">
-                <div
-                    class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-zinc-950 text-white flex items-center justify-center flex-shrink-0 shadow-xs">
-                    <i class="fa-regular fa-calendar-check text-sm sm:text-base"></i>
+        class="hidden no-print sticky top-0 z-30 bg-white/95 backdrop-blur-xl border-b border-zinc-200/80">
+        <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-2.5 sm:py-0 sm:h-16 flex flex-col sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center gap-2.5 sm:gap-3">
+            <!-- Mobile Row 1 (Brand + Actions) / Desktop Left & Right Columns -->
+            <div class="flex items-center justify-between gap-2 w-full sm:contents">
+                <!-- Brand & Storage Status -->
+                <div class="flex items-center gap-2 sm:gap-3 min-w-0 sm:justify-self-start sm:order-1">
+                    <div
+                        class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-zinc-950 text-white flex items-center justify-center flex-shrink-0 shadow-xs">
+                        <i class="fa-regular fa-calendar-check text-sm sm:text-base"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="text-[13px] sm:text-base font-bold text-zinc-950 tracking-tight truncate">UGG
+                            Knightsbridge</h1>
+                    </div>
+                    <button type="button" id="cloud-sync-pill"
+                        class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-100 hover:bg-zinc-200/70 border border-zinc-200/80 text-[11px] font-medium text-zinc-600 transition flex-shrink-0"
+                        title="Storage sync status">
+                        <span id="cloud-sync-dot" class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
+                        <span id="cloud-sync-text">Local</span>
+                    </button>
                 </div>
-                <div class="min-w-0">
-                    <h1 class="text-[13px] sm:text-base font-bold text-zinc-950 tracking-tight truncate">UGG
-                        Knightsbridge</h1>
+
+                <!-- Right Actions -->
+                <div class="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0 sm:justify-self-end sm:order-3">
+                    <div class="inline-flex items-center bg-zinc-100/90 p-1 rounded-xl border border-zinc-200/80">
+                        <button type="button" id="print-btn" onclick="window.print()"
+                            class="w-7 sm:w-8 lg:w-auto lg:px-3 h-7 rounded-lg text-xs font-semibold text-zinc-600 hover:text-zinc-950 hover:bg-white transition inline-flex items-center justify-center gap-1.5"
+                            title="Print A4 Landscape">
+                            <i class="fa-solid fa-print text-xs w-3.5 text-center"></i>
+                            <span class="hidden lg:inline">Print</span>
+                        </button>
+                        <button type="button" id="settings-btn"
+                            class="w-7 sm:w-8 lg:w-auto lg:px-3 h-7 rounded-lg text-xs font-semibold text-zinc-600 hover:text-zinc-950 hover:bg-white transition inline-flex items-center justify-center gap-1.5"
+                            title="Settings & Backup">
+                            <i class="fa-solid fa-gear text-xs w-3.5 text-center"></i>
+                            <span class="hidden lg:inline">Settings</span>
+                        </button>
+                        <button type="button" id="lock-planner-btn"
+                            class="w-7 sm:w-8 lg:w-auto lg:px-3 h-7 rounded-lg text-xs font-semibold text-zinc-600 hover:text-zinc-950 hover:bg-white transition inline-flex items-center justify-center gap-1.5"
+                            title="Lock Planner">
+                            <i class="fa-solid fa-lock text-xs w-3.5 text-center"></i>
+                            <span class="hidden lg:inline">Lock</span>
+                        </button>
+                    </div>
+
+                    <button type="button" id="primary-action-btn"
+                        class="inline-flex items-center justify-center gap-1.5 w-8 sm:w-[116px] h-8 sm:h-9 bg-zinc-950 hover:bg-zinc-800 active:scale-[0.99] text-white text-xs font-semibold rounded-xl shadow-xs transition flex-shrink-0"
+                        title="New Event">
+                        <i class="fa-solid fa-plus text-xs w-3 text-center"></i>
+                        <span id="primary-action-label" class="hidden sm:inline">New Event</span>
+                    </button>
                 </div>
-                <button type="button" id="cloud-sync-pill"
-                    class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-100 hover:bg-zinc-200/70 border border-zinc-200/80 text-[11px] font-medium text-zinc-600 transition flex-shrink-0"
-                    title="Storage sync status">
-                    <span id="cloud-sync-dot" class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
-                    <span id="cloud-sync-text">Local</span>
-                </button>
             </div>
 
-            <!-- Workspace Tab Switcher (Second row on mobile so it never overlaps, centered on desktop) -->
-            <div class="w-full sm:w-auto order-3 sm:order-2 grid grid-cols-2 bg-zinc-100/90 p-1 rounded-xl border border-zinc-200/80 flex-shrink-0 justify-self-center" role="tablist" aria-label="Workspace view">
+            <!-- Workspace Tab Switcher (Dedicated Row 2 on Mobile, Centered Column 2 on Desktop) -->
+            <div class="w-full sm:w-auto sm:order-2 grid grid-cols-2 bg-zinc-100/90 p-1 rounded-xl border border-zinc-200/80 flex-shrink-0 sm:justify-self-center" role="tablist" aria-label="Workspace view">
                 <button type="button" id="tab-calendar-btn" role="tab" aria-selected="true"
                     class="px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold bg-white text-zinc-950 shadow-2xs transition inline-flex items-center justify-center gap-1.5">
                     <i class="fa-regular fa-calendar text-[11px] w-3.5 text-center"></i>
@@ -389,53 +423,22 @@
                     <span id="notes-tab-count" class="hidden px-1.5 py-0.2 rounded-full bg-zinc-200/90 text-zinc-700 text-[10px] font-bold">0</span>
                 </button>
             </div>
-
-            <!-- Right Actions -->
-            <div class="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0 justify-self-end order-2 sm:order-3">
-                <div class="inline-flex items-center bg-zinc-100/90 p-1 rounded-xl border border-zinc-200/80">
-                    <button type="button" id="print-btn" onclick="window.print()"
-                        class="w-7 sm:w-8 lg:w-auto lg:px-3 h-7 rounded-lg text-xs font-semibold text-zinc-600 hover:text-zinc-950 hover:bg-white transition inline-flex items-center justify-center gap-1.5"
-                        title="Print A4 Landscape">
-                        <i class="fa-solid fa-print text-xs w-3.5 text-center"></i>
-                        <span class="hidden lg:inline">Print</span>
-                    </button>
-                    <button type="button" id="settings-btn"
-                        class="w-7 sm:w-8 lg:w-auto lg:px-3 h-7 rounded-lg text-xs font-semibold text-zinc-600 hover:text-zinc-950 hover:bg-white transition inline-flex items-center justify-center gap-1.5"
-                        title="Settings & Backup">
-                        <i class="fa-solid fa-gear text-xs w-3.5 text-center"></i>
-                        <span class="hidden lg:inline">Settings</span>
-                    </button>
-                    <button type="button" id="lock-planner-btn"
-                        class="w-7 sm:w-8 lg:w-auto lg:px-3 h-7 rounded-lg text-xs font-semibold text-zinc-600 hover:text-zinc-950 hover:bg-white transition inline-flex items-center justify-center gap-1.5"
-                        title="Lock Planner">
-                        <i class="fa-solid fa-lock text-xs w-3.5 text-center"></i>
-                        <span class="hidden lg:inline">Lock</span>
-                    </button>
-                </div>
-
-                <button type="button" id="primary-action-btn"
-                    class="inline-flex items-center justify-center gap-1.5 w-8 sm:w-[116px] h-8 sm:h-9 bg-zinc-950 hover:bg-zinc-800 active:scale-[0.99] text-white text-xs font-semibold rounded-xl shadow-xs transition flex-shrink-0"
-                    title="New Event">
-                    <i class="fa-solid fa-plus text-xs w-3 text-center"></i>
-                    <span id="primary-action-label" class="hidden sm:inline">New Event</span>
-                </button>
-            </div>
         </div>
     </header>
 
     <!-- Main Planner Workspace -->
-    <main id="app-main" class="hidden page-container flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
-        <div class="workspace-grid grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+    <main id="app-main" class="hidden page-container flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 lg:py-3.5 lg:h-[calc(100vh-4rem)] lg:max-h-[calc(100vh-4rem)] lg:overflow-hidden">
+        <div class="workspace-grid grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-5 items-start lg:h-full lg:min-h-0">
 
             <!-- Primary Left Column (Switches cleanly between Calendar View & Notes View) -->
-            <div class="calendar-primary-col lg:col-span-8 xl:col-span-9 flex flex-col gap-5">
+            <div class="calendar-primary-col lg:col-span-8 xl:col-span-9 flex flex-col gap-5 lg:h-[calc(100vh-5.75rem)] lg:max-h-[calc(100vh-5.75rem)] lg:min-h-0 lg:overflow-hidden">
 
                 <!-- 1. CALENDAR VIEW -->
                 <section id="calendar-touch-area"
-                    class="calendar-shell bg-white rounded-3xl border border-zinc-200/85 shadow-soft overflow-hidden">
+                    class="calendar-shell bg-white rounded-3xl border border-zinc-200/85 shadow-soft overflow-hidden lg:flex-1 lg:h-full lg:max-h-full lg:flex lg:flex-col lg:min-h-0">
                     <!-- Month Navigation Bar -->
                     <div
-                        class="calendar-top-bar px-4 sm:px-6 py-4 border-b border-zinc-100 flex items-center justify-between gap-3 relative">
+                        class="calendar-top-bar px-4 sm:px-6 py-4 lg:py-2.5 border-b border-zinc-100 flex items-center justify-between gap-3 relative lg:flex-shrink-0">
                         <div class="relative">
                             <button type="button" id="month-year-picker-trigger"
                                 class="inline-flex items-center gap-2 text-base sm:text-lg font-bold text-zinc-950 tracking-tight hover:bg-zinc-100/80 px-2.5 py-1.5 -ml-2.5 rounded-xl transition">
@@ -484,7 +487,7 @@
 
                     <!-- Weekday Header Row -->
                     <div
-                        class="week-header-row grid grid-cols-[28px_repeat(7,minmax(0,1fr))] sm:grid-cols-[36px_repeat(7,minmax(0,1fr))] bg-zinc-50/70 border-b border-zinc-200/70 py-2.5 text-center text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-zinc-400 select-none">
+                        class="week-header-row grid grid-cols-[28px_repeat(7,minmax(0,1fr))] sm:grid-cols-[36px_repeat(7,minmax(0,1fr))] bg-zinc-50/70 border-b border-zinc-200/70 py-2.5 lg:py-1.5 text-center text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-zinc-400 select-none lg:flex-shrink-0">
                         <div class="px-1">Wk</div>
                         <div>Mon</div>
                         <div>Tue</div>
@@ -497,13 +500,13 @@
 
                     <!-- Calendar Days Grid -->
                     <div id="calendar-days-grid"
-                        class="calendar-grid grid grid-cols-[28px_repeat(7,minmax(0,1fr))] sm:grid-cols-[36px_repeat(7,minmax(0,1fr))]">
+                        class="calendar-grid grid grid-cols-[28px_repeat(7,minmax(0,1fr))] sm:grid-cols-[36px_repeat(7,minmax(0,1fr))] lg:flex-1 lg:min-h-0 lg:overflow-hidden">
                     </div>
                 </section>
 
                 <!-- 2. NOTES WORKSPACE VIEW (Swapped in place of Calendar when Notes tab is active) -->
                 <section id="notes-workspace-view"
-                    class="hidden no-print bg-white rounded-3xl border border-zinc-200/85 shadow-soft overflow-hidden">
+                    class="hidden no-print bg-white rounded-3xl border border-zinc-200/85 shadow-soft overflow-hidden lg:flex-1 lg:overflow-y-auto clean-scroll">
                     <!-- Notes Header & Search Bar -->
                     <div class="px-4 sm:px-6 py-4 border-b border-zinc-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="flex items-center gap-2.5">
@@ -600,10 +603,10 @@
             </div>
 
             <!-- Right Inspector & AI Assistant Column -->
-            <aside class="no-print lg:col-span-4 xl:col-span-3 flex flex-col gap-5">
+            <aside class="no-print lg:col-span-4 xl:col-span-3 flex flex-col gap-5 lg:gap-3.5 lg:h-[calc(100vh-5.75rem)] lg:max-h-[calc(100vh-5.75rem)] lg:min-h-0 lg:overflow-y-auto clean-scroll lg:pr-0.5">
 
                 <!-- Selected Day Inspector Card (Shown on Calendar tab) -->
-                <section id="selected-day-card" class="bg-white rounded-3xl border border-zinc-200/85 shadow-soft p-5">
+                <section id="selected-day-card" class="flex-shrink-0 bg-white rounded-3xl border border-zinc-200/85 shadow-soft p-5 lg:p-4">
                     <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-zinc-100">
                         <div class="min-w-0">
                             <span
@@ -622,7 +625,7 @@
                 </section>
 
                 <!-- Pinned Notes Quick Card (Shown on Notes tab) -->
-                <section id="pinned-notes-card" class="hidden bg-white rounded-3xl border border-zinc-200/85 shadow-soft p-5">
+                <section id="pinned-notes-card" class="hidden flex-shrink-0 bg-white rounded-3xl border border-zinc-200/85 shadow-soft p-5">
                     <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-zinc-100">
                         <div class="min-w-0">
                             <span class="block text-[10px] font-semibold uppercase tracking-widest text-zinc-400">Quick Focus</span>
@@ -638,7 +641,7 @@
                 </section>
 
                 <!-- AI Schedule & Notes Assistant Card -->
-                <section class="bg-white rounded-3xl border border-zinc-200/85 shadow-soft p-5">
+                <section class="flex-shrink-0 bg-white rounded-3xl border border-zinc-200/85 shadow-soft p-5 lg:p-4">
                     <div class="flex items-center justify-between gap-2 mb-3.5">
                         <div class="flex items-center gap-2">
                             <div
@@ -755,7 +758,7 @@
                 </section>
 
                 <!-- Schedule Briefing Card (Collapsed by default) -->
-                <section class="bg-white rounded-3xl border border-zinc-200/85 shadow-soft p-5">
+                <section class="flex-shrink-0 bg-white rounded-3xl border border-zinc-200/85 shadow-soft p-5 lg:p-4">
                     <div class="flex items-center justify-between gap-2">
                         <button type="button" id="ai-briefing-toggle-btn"
                             class="flex items-center gap-2 text-left flex-1 min-w-0 group">
@@ -2555,6 +2558,8 @@
             const totalWeeks = Math.ceil(totalDaysNeeded / 7);
             const todayKey = formatDateKey(new Date());
 
+            grid.style.gridTemplateRows = `repeat(${totalWeeks}, minmax(0, 1fr))`;
+
             let draggedEventId = null;
 
             for (let w = 0; w < totalWeeks; w++) {
@@ -2563,7 +2568,7 @@
                 const weekNum = getFiscalWeekNumber(weekMonday);
 
                 const wkCell = document.createElement("div");
-                wkCell.className = "week-num-cell border-r border-b border-zinc-200/70 bg-zinc-50/40 px-1 sm:px-0 text-[9.5px] sm:text-[11px] font-semibold text-zinc-400 flex items-start justify-center pt-2 select-none";
+                wkCell.className = "week-num-cell border-r border-b border-zinc-200/70 bg-zinc-50/40 px-1 sm:px-0 text-[9.5px] sm:text-[11px] font-semibold text-zinc-400 flex items-start justify-center pt-2 lg:pt-1.5 select-none";
                 wkCell.textContent = `W${weekNum}`;
                 grid.appendChild(wkCell);
 
@@ -2577,7 +2582,7 @@
 
                     const cell = document.createElement("div");
                     cell.className = [
-                        "day-cell border-r border-b border-zinc-200/70 p-0.5 sm:p-1.5 min-h-[82px] sm:min-h-[112px] flex flex-col gap-0.5 sm:gap-1 transition cursor-pointer relative",
+                        "day-cell border-r border-b border-zinc-200/70 p-0.5 sm:p-1.5 lg:p-1 min-h-[82px] sm:min-h-[112px] lg:min-h-0 flex flex-col gap-0.5 sm:gap-1 lg:gap-0.5 transition cursor-pointer relative overflow-hidden",
                         isCurrentMonth ? "bg-white hover:bg-zinc-50/80" : "bg-zinc-50/50 text-zinc-400 hover:bg-zinc-100/50",
                         isSelected ? "ring-2 ring-inset ring-zinc-950/85 bg-zinc-50/70" : ""
                     ].join(" ");
@@ -2592,21 +2597,21 @@
                     });
 
                     const headerRow = document.createElement("div");
-                    headerRow.className = "h-6 flex items-center justify-between px-0.5 flex-shrink-0";
+                    headerRow.className = "h-6 lg:h-5 flex items-center justify-between px-0.5 flex-shrink-0";
 
                     const dayBadge = document.createElement("span");
                     dayBadge.textContent = cellDate.getDate();
                     if (isToday) {
-                        dayBadge.className = "is-today-badge w-6 h-6 rounded-full bg-zinc-950 text-white text-[11px] sm:text-xs font-bold flex items-center justify-center shadow-2xs";
+                        dayBadge.className = "is-today-badge w-6 h-6 lg:w-5 lg:h-5 rounded-full bg-zinc-950 text-white text-[11px] sm:text-xs lg:text-[11px] font-bold flex items-center justify-center shadow-2xs";
                     } else {
-                        dayBadge.className = `w-6 h-6 rounded-full text-[11px] sm:text-xs font-semibold flex items-center justify-center ${isCurrentMonth ? "text-zinc-800" : "text-zinc-400"
+                        dayBadge.className = `w-6 h-6 lg:w-5 lg:h-5 rounded-full text-[11px] sm:text-xs lg:text-[11px] font-semibold flex items-center justify-center ${isCurrentMonth ? "text-zinc-800" : "text-zinc-400"
                             }`;
                     }
                     headerRow.appendChild(dayBadge);
                     cell.appendChild(headerRow);
 
                     const eventsWrap = document.createElement("div");
-                    eventsWrap.className = "flex flex-col gap-1 min-w-0 flex-1";
+                    eventsWrap.className = "flex flex-col gap-1 lg:gap-0.5 min-w-0 flex-1 overflow-y-auto no-scrollbar";
                     const dayEvents = getEventsForDate(cellKey);
 
                     dayEvents.forEach((ev) => {
@@ -2614,7 +2619,7 @@
                         const pill = document.createElement("button");
                         pill.type = "button";
                         pill.draggable = true;
-                        pill.className = `event-pill mobile-two-line-pill w-full text-left px-1 sm:px-2 py-[2px] sm:py-1 rounded-[4px] sm:rounded-md border text-[8.5px] sm:text-[11px] font-semibold sm:font-medium leading-tight truncate shadow-2xs transition cursor-pointer ${palette.pill}`;
+                        pill.className = `event-pill mobile-two-line-pill w-full text-left px-1 sm:px-2 lg:px-1.5 py-[2px] sm:py-1 lg:py-[2px] rounded-[4px] sm:rounded-md border text-[8.5px] sm:text-[11px] lg:text-[10.5px] font-semibold sm:font-medium leading-tight truncate shadow-2xs transition cursor-pointer flex-shrink-0 ${palette.pill}`;
                         pill.textContent = ev.title;
                         pill.title = `${ev.title} (${formatEuropeanDate(ev.startDate)}${ev.endDate && ev.endDate !== ev.startDate ? " – " + formatEuropeanDate(ev.endDate) : ""})`;
 
