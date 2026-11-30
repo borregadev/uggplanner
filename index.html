@@ -427,7 +427,7 @@
     </header>
 
     <!-- Main Planner Workspace -->
-    <main id="app-main" class="hidden page-container flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 lg:py-3.5 lg:h-[calc(100vh-4rem)] lg:max-h-[calc(100vh-4rem)] lg:overflow-hidden">
+    <main id="app-main" class="hidden page-container flex-1 max-w-[1440px] w-full mx-auto px-2 sm:px-6 py-2.5 sm:py-6 lg:py-3.5 lg:h-[calc(100vh-4rem)] lg:max-h-[calc(100vh-4rem)] lg:overflow-hidden">
         <div class="workspace-grid grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-5 items-start lg:h-full lg:min-h-0">
 
             <!-- Primary Left Column (Switches cleanly between Calendar View & Notes View) -->
@@ -435,10 +435,10 @@
 
                 <!-- 1. CALENDAR VIEW -->
                 <section id="calendar-touch-area"
-                    class="calendar-shell bg-white rounded-3xl border border-zinc-200/85 shadow-soft overflow-hidden lg:flex-1 lg:h-full lg:max-h-full lg:flex lg:flex-col lg:min-h-0">
+                    class="calendar-shell bg-white rounded-3xl border border-zinc-200/85 shadow-soft overflow-hidden h-[calc(100dvh-6.75rem)] sm:h-[calc(100dvh-5.5rem)] lg:h-full lg:max-h-full flex flex-col min-h-[480px] lg:min-h-0 lg:flex-1">
                     <!-- Month Navigation Bar -->
                     <div
-                        class="calendar-top-bar px-4 sm:px-6 py-4 lg:py-2.5 border-b border-zinc-100 flex items-center justify-between gap-3 relative lg:flex-shrink-0">
+                        class="calendar-top-bar px-3.5 sm:px-6 py-3 sm:py-4 lg:py-2.5 border-b border-zinc-100 flex items-center justify-between gap-3 relative flex-shrink-0">
                         <div class="relative">
                             <button type="button" id="month-year-picker-trigger"
                                 class="inline-flex items-center gap-2 text-base sm:text-lg font-bold text-zinc-950 tracking-tight hover:bg-zinc-100/80 px-2.5 py-1.5 -ml-2.5 rounded-xl transition">
@@ -487,7 +487,7 @@
 
                     <!-- Weekday Header Row -->
                     <div
-                        class="week-header-row grid grid-cols-[28px_repeat(7,minmax(0,1fr))] sm:grid-cols-[36px_repeat(7,minmax(0,1fr))] bg-zinc-50/70 border-b border-zinc-200/70 py-2.5 lg:py-1.5 text-center text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-zinc-400 select-none lg:flex-shrink-0">
+                        class="week-header-row grid grid-cols-[28px_repeat(7,minmax(0,1fr))] sm:grid-cols-[36px_repeat(7,minmax(0,1fr))] bg-zinc-50/70 border-b border-zinc-200/70 py-2 sm:py-2.5 lg:py-1.5 text-center text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-zinc-400 select-none flex-shrink-0">
                         <div class="px-1">Wk</div>
                         <div>Mon</div>
                         <div>Tue</div>
@@ -500,7 +500,7 @@
 
                     <!-- Calendar Days Grid -->
                     <div id="calendar-days-grid"
-                        class="calendar-grid grid grid-cols-[28px_repeat(7,minmax(0,1fr))] sm:grid-cols-[36px_repeat(7,minmax(0,1fr))] lg:flex-1 lg:min-h-0 lg:overflow-hidden">
+                        class="calendar-grid grid grid-cols-[28px_repeat(7,minmax(0,1fr))] sm:grid-cols-[36px_repeat(7,minmax(0,1fr))] flex-1 min-h-0 overflow-hidden">
                     </div>
                 </section>
 
@@ -2582,7 +2582,7 @@
 
                     const cell = document.createElement("div");
                     cell.className = [
-                        "day-cell border-r border-b border-zinc-200/70 p-0.5 sm:p-1.5 lg:p-1 min-h-[82px] sm:min-h-[112px] lg:min-h-0 flex flex-col gap-0.5 sm:gap-1 lg:gap-0.5 transition cursor-pointer relative overflow-hidden",
+                        "day-cell border-r border-b border-zinc-200/70 p-0.5 sm:p-1.5 lg:p-1 min-h-0 flex flex-col gap-0.5 sm:gap-1 lg:gap-0.5 transition cursor-pointer relative overflow-hidden",
                         isCurrentMonth ? "bg-white hover:bg-zinc-50/80" : "bg-zinc-50/50 text-zinc-400 hover:bg-zinc-100/50",
                         isSelected ? "ring-2 ring-inset ring-zinc-950/85 bg-zinc-50/70" : ""
                     ].join(" ");
