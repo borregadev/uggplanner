@@ -5,6 +5,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>UGG Knightsbridge Planner</title>
+    <meta name="theme-color" content="#09090b">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="UGG Planner">
+    <link id="pwa-apple-touch-icon" rel="apple-touch-icon">
+    <link id="pwa-manifest-link" rel="manifest">
     <!-- Favicon & Flaticon UIcons -->
     <link rel="icon" type="image/svg+xml"
         href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23000000'/%3E%3Cpath fill='%23ffffff' d='M22 14a2.5 2.5 0 0 1 2.5 2.5V20h15v-3.5a2.5 2.5 0 0 1 5 0V20H47a5 5 0 0 1 5 5v21a5 5 0 0 1-5 5H17a5 5 0 0 1-5-5V25a5 5 0 0 1 5-5h2.5v-3.5A2.5 2.5 0 0 1 22 14zm-5 15v17h30V29H17z'/%3E%3C/svg%3E">
@@ -152,11 +159,16 @@
                 border-color: #cbd5e1 !important;
                 border-width: 0 1px 1px 0 !important;
                 page-break-inside: avoid;
-                padding: 3px 4px !important;
-                overflow: hidden !important;
+                padding: 2px 3px !important;
+                overflow: visible !important;
                 background: #ffffff !important;
                 box-shadow: none !important;
                 outline: none !important;
+            }
+
+            .day-cell > div:first-child {
+                height: auto !important;
+                margin-bottom: 1px !important;
             }
 
             .is-today-badge {
@@ -172,14 +184,20 @@
             .event-pill {
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
-                font-size: 7.5pt !important;
-                padding: 1px 4px !important;
-                margin-bottom: 1px !important;
+                font-size: 7pt !important;
+                padding: 1.5px 3.5px !important;
+                margin-bottom: 1.5px !important;
                 line-height: 1.15 !important;
-                white-space: nowrap !important;
-                overflow: hidden !important;
-                text-overflow: ellipsis !important;
+                white-space: normal !important;
+                overflow: visible !important;
+                text-overflow: clip !important;
+                word-break: break-word !important;
+                overflow-wrap: break-word !important;
                 display: block !important;
+                -webkit-line-clamp: unset !important;
+                line-clamp: unset !important;
+                max-height: none !important;
+                height: auto !important;
             }
         }
 
@@ -1156,6 +1174,21 @@
                                 class="sr-only">
                         </label>
                     </div>
+                </div>
+
+                <!-- 4. Install App (PWA) -->
+                <div id="pwa-install-section" class="pt-4 border-t border-zinc-100 space-y-2">
+                    <span class="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+                        Install App
+                    </span>
+                    <button type="button" id="pwa-install-btn"
+                        class="w-full inline-flex items-center justify-center gap-2 bg-zinc-950 hover:bg-zinc-800 text-white font-semibold px-3.5 py-2.5 rounded-xl text-xs transition shadow-2xs">
+                        <i class="fa-solid fa-mobile-screen-button text-xs"></i>
+                        <span id="pwa-install-btn-label">Install UGG Planner App</span>
+                    </button>
+                    <p id="pwa-install-hint" class="text-[11px] text-zinc-500 leading-relaxed">
+                        Install on your home screen or desktop for quick full-screen access.
+                    </p>
                 </div>
 
                 <!-- Modal Footer -->
@@ -4146,53 +4179,257 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
         // =========================================================================
         // APPLICATION BOOTSTRAP & EVENT LISTENERS
         // =========================================================================
+        let deferredInstallPrompt = null;
+
+        function generatePwaIconDataUrl(size) {
+            const canvas = document.createElement("canvas");
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) return "";
+
+            // Dark rounded square background (#09090b)
+            const radius = Math.round(size * 0.22);
+            ctx.fillStyle = "#09090b";
+            ctx.beginPath();
+            ctx.moveTo(radius, 0);
+            ctx.lineTo(size - radius, 0);
+            ctx.quadraticCurveTo(size, 0, size, radius);
+            ctx.lineTo(size, size - radius);
+            ctx.quadraticCurveTo(size, size, size - radius, size);
+            ctx.lineTo(radius, size);
+            ctx.quadraticCurveTo(0, size, 0, size - radius);
+            ctx.lineTo(0, radius);
+            ctx.quadraticCurveTo(0, 0, radius, 0);
+            ctx.closePath();
+            ctx.fill();
+
+            // Calendar glyph scaled to canvas
+            const s = size / 64;
+            ctx.save();
+            ctx.scale(s, s);
+            ctx.fillStyle = "#ffffff";
+
+            // Calendar outer frame + top rings
+            ctx.beginPath();
+            ctx.roundRect(12, 20, 40, 31, 5);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.roundRect(19.5, 11.5, 5, 11, 2.5);
+            ctx.roundRect(39.5, 11.5, 5, 11, 2.5);
+            ctx.fill();
+
+            // Inner dark cutout
+            ctx.fillStyle = "#09090b";
+            ctx.beginPath();
+            ctx.roundRect(17, 29, 30, 17, 2);
+            ctx.fill();
+
+            // Checkmark accent inside calendar
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 3.2;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            ctx.beginPath();
+            ctx.moveTo(26, 37.5);
+            ctx.lineTo(30.5, 41.5);
+            ctx.lineTo(38.5, 33.5);
+            ctx.stroke();
+
+            ctx.restore();
+            return canvas.toDataURL("image/png");
+        }
+
+        function updatePwaInstallUI() {
+            const btn = $("pwa-install-btn");
+            const label = $("pwa-install-btn-label");
+            const hint = $("pwa-install-hint");
+            if (!btn || !label || !hint) return;
+
+            const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+            if (isStandalone) {
+                label.textContent = "App Installed";
+                btn.disabled = true;
+                btn.className = "w-full inline-flex items-center justify-center gap-2 bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold px-3.5 py-2.5 rounded-xl text-xs cursor-default";
+                hint.textContent = "Running in standalone app mode.";
+                return;
+            }
+
+            if (deferredInstallPrompt) {
+                label.textContent = "Install UGG Planner App";
+                btn.disabled = false;
+                btn.className = "w-full inline-flex items-center justify-center gap-2 bg-zinc-950 hover:bg-zinc-800 text-white font-semibold px-3.5 py-2.5 rounded-xl text-xs transition shadow-2xs";
+                hint.textContent = "Tap to install directly onto your home screen or desktop.";
+            } else {
+                const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+                label.textContent = isIos ? "Add to Home Screen (iOS)" : "Install via Browser Menu";
+                btn.disabled = false;
+                btn.className = "w-full inline-flex items-center justify-center gap-2 bg-zinc-100 hover:bg-zinc-200/80 text-zinc-800 border border-zinc-200 font-semibold px-3.5 py-2.5 rounded-xl text-xs transition";
+                hint.textContent = isIos
+                    ? "In Safari, tap the Share button and choose 'Add to Home Screen'."
+                    : "When hosted over HTTPS, use your browser's 'Install app' or 'Add to Home Screen' option.";
+            }
+        }
+
+        function setupPwaSupport() {
+            try {
+                const icon192 = generatePwaIconDataUrl(192);
+                const icon512 = generatePwaIconDataUrl(512);
+
+                const appleTouchLink = $("pwa-apple-touch-icon");
+                if (appleTouchLink && icon192) {
+                    appleTouchLink.href = icon192;
+                }
+
+                const startUrl = window.location.protocol.startsWith("http")
+                    ? window.location.href.split("#")[0]
+                    : "./";
+
+                const manifestObj = {
+                    name: "UGG Knightsbridge Planner",
+                    short_name: "UGG Planner",
+                    description: "Store Schedule, Calendar & Notes Planner for UGG Knightsbridge",
+                    start_url: startUrl,
+                    display: "standalone",
+                    background_color: "#09090b",
+                    theme_color: "#09090b",
+                    orientation: "any",
+                    icons: [
+                        ...(icon192 ? [{ src: icon192, sizes: "192x192", type: "image/png", purpose: "any maskable" }] : []),
+                        ...(icon512 ? [{ src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }] : [])
+                    ]
+                };
+
+                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+                const manifestUrl = URL.createObjectURL(manifestBlob);
+                const manifestLink = $("pwa-manifest-link");
+                if (manifestLink) {
+                    manifestLink.href = manifestUrl;
+                }
+
+                // Register lightweight offline Service Worker when served over HTTP(S)
+                if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
+                    const swCode = `
+                        const CACHE_NAME = 'ugg-planner-pwa-v1';
+                        self.addEventListener('install', (event) => {
+                            self.skipWaiting();
+                        });
+                        self.addEventListener('activate', (event) => {
+                            event.waitUntil(self.clients.claim());
+                        });
+                        self.addEventListener('fetch', (event) => {
+                            if (event.request.method !== 'GET') return;
+                            const url = new URL(event.request.url);
+                            if (url.hostname.includes('googleapis.com') || url.hostname.includes('gstatic.com') || url.hostname.includes('firebase')) {
+                                return;
+                            }
+                            event.respondWith(
+                                fetch(event.request)
+                                    .then((response) => {
+                                        if (response && response.status === 200 && response.type === 'basic') {
+                                            const copy = response.clone();
+                                            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+                                        }
+                                        return response;
+                                    })
+                                    .catch(() => caches.match(event.request))
+                            );
+                        });
+                    `;
+                    const swBlob = new Blob([swCode], { type: "application/javascript" });
+                    const swUrl = URL.createObjectURL(swBlob);
+                    navigator.serviceWorker.register(swUrl).catch(() => { });
+                }
+            } catch (err) {
+                console.warn("PWA setup skipped:", err);
+            }
+
+            window.addEventListener("beforeinstallprompt", (e) => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                updatePwaInstallUI();
+            });
+
+            window.addEventListener("appinstalled", () => {
+                deferredInstallPrompt = null;
+                updatePwaInstallUI();
+                showToast("UGG Planner installed");
+            });
+
+            $("pwa-install-btn")?.addEventListener("click", async () => {
+                if (deferredInstallPrompt) {
+                    deferredInstallPrompt.prompt();
+                    const choice = await deferredInstallPrompt.userChoice;
+                    if (choice?.outcome === "accepted") {
+                        deferredInstallPrompt = null;
+                    }
+                    updatePwaInstallUI();
+                } else {
+                    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+                    showToast(
+                        isIos
+                            ? "Tap Safari's Share icon, then 'Add to Home Screen'"
+                            : "Open your browser menu (⋮) and tap 'Install app' or 'Add to Home Screen'"
+                    );
+                }
+            });
+
+            updatePwaInstallUI();
+        }
+
         async function initApp() {
             selectedDateKey = formatDateKey(new Date());
             loadLocalData();
             initFirebaseServices();
+            setupPwaSupport();
 
-            // Boot locked; unlockPlannerUI(true) runs after Firebase sign-in
-            $("auth-lock-screen")?.classList.remove("hidden");
-            $("app-header")?.classList.add("hidden");
-            $("app-main")?.classList.add("hidden");
-            setTimeout(() => $("auth-password-input")?.focus(), 40);
+            // Auth Lock Screen & Header Lock listeners
+            $("auth-unlock-form")?.addEventListener("submit", handleAuthUnlockSubmit);
+            $("auth-toggle-password-btn")?.addEventListener("click", () => {
+                const pwdInput = $("auth-password-input");
+                const icon = $("auth-toggle-password-icon");
+                if (!pwdInput) return;
+                const isHidden = pwdInput.type === "password";
+                pwdInput.type = isHidden ? "text" : "password";
+                if (icon) {
+                    icon.className = isHidden ? "fa-regular fa-eye-slash text-sm" : "fa-regular fa-eye text-sm";
+                }
+            });
+            $("lock-planner-btn")?.addEventListener("click", lockPlannerUI);
 
-            // Workspace View Tabs (Calendar <-> Notes)
+            // Workspace Tabs & Primary Action button
             $("tab-calendar-btn")?.addEventListener("click", () => switchWorkspaceTab("calendar"));
             $("tab-notes-btn")?.addEventListener("click", () => switchWorkspaceTab("notes"));
-
-            // Context-aware primary header "+ New Event / + New Note" button
             $("primary-action-btn")?.addEventListener("click", () => {
                 if (activeWorkspaceTab === "notes") {
-                    openAddNoteModal({ type: quickComposerType });
+                    openAddNoteModal();
                 } else {
                     openAddEventModal(selectedDateKey);
                 }
             });
+            $("selected-day-add-btn")?.addEventListener("click", () => openAddEventModal(selectedDateKey));
+            $("pinned-card-new-btn")?.addEventListener("click", () => openAddNoteModal({ pinned: true }));
 
-            // Notes workspace listeners
-            $("notes-new-inline-btn")?.addEventListener("click", () => openAddNoteModal({ type: quickComposerType }));
-            $("pinned-card-new-btn")?.addEventListener("click", () => openAddNoteModal({ pinned: true, type: quickComposerType }));
-            $("quick-type-note-btn")?.addEventListener("click", () => setQuickComposerType("note"));
-            $("quick-type-checklist-btn")?.addEventListener("click", () => setQuickComposerType("checklist"));
-            $("quick-note-form")?.addEventListener("submit", handleQuickNoteSubmit);
+            // Notes Workspace & Modal listeners
             $("notes-search-input")?.addEventListener("input", (e) => {
                 noteSearchQuery = e.target.value || "";
                 renderNotesWorkspace();
             });
+            $("notes-new-inline-btn")?.addEventListener("click", () => openAddNoteModal());
+            $("quick-type-note-btn")?.addEventListener("click", () => setQuickComposerType("note"));
+            $("quick-type-checklist-btn")?.addEventListener("click", () => setQuickComposerType("checklist"));
+            $("quick-note-form")?.addEventListener("submit", handleQuickNoteSubmit);
+
             $("toggle-tag-manager-btn")?.addEventListener("click", () => {
-                const drawer = $("note-tag-manager-drawer");
-                const isHidden = drawer?.classList.toggle("hidden");
-                if (!isHidden) {
-                    syncNoteTagControls();
-                    $("new-note-tag-input")?.focus();
-                }
+                $("note-tag-manager-drawer")?.classList.toggle("hidden");
+                syncNoteTagControls();
             });
             $("create-note-tag-btn")?.addEventListener("click", () => {
-                const input = $("new-note-tag-input");
-                if (!input) return;
-                const created = createNoteTag(input.value, selectedNewTagStyle);
-                if (created) input.value = "";
+                const inp = $("new-note-tag-input");
+                if (!inp) return;
+                const created = createNoteTag(inp.value, selectedNewTagStyle);
+                if (created) inp.value = "";
             });
             $("new-note-tag-input")?.addEventListener("keydown", (e) => {
                 if (e.key === "Enter") {
@@ -4201,45 +4438,6 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
                 }
             });
 
-            // Note & Checklist modal listeners
-            $("modal-type-note-btn")?.addEventListener("click", () => {
-                $("note-modal-title").textContent = $("note-id").value ? "Edit Note" : "New Note";
-                setModalNoteType("note", true);
-            });
-            $("modal-type-checklist-btn")?.addEventListener("click", () => {
-                $("note-modal-title").textContent = $("note-id").value ? "Edit Checklist" : "New Checklist";
-                setModalNoteType("checklist", true);
-            });
-            $("convert-to-checklist-btn")?.addEventListener("click", () => {
-                $("note-modal-title").textContent = $("note-id").value ? "Edit Checklist" : "New Checklist";
-                setModalNoteType("checklist", true);
-            });
-            $("modal-add-checklist-item-btn")?.addEventListener("click", () => {
-                const input = $("modal-new-checklist-item");
-                const val = input?.value.trim() || "";
-                if (val) {
-                    if (modalChecklistDraft.length === 1 && !modalChecklistDraft[0].text.trim()) {
-                        modalChecklistDraft[0] = { text: val, checked: false };
-                    } else {
-                        modalChecklistDraft.push({ text: val, checked: false });
-                    }
-                    input.value = "";
-                } else {
-                    modalChecklistDraft.push({ text: "", checked: false });
-                }
-                renderModalChecklistItems();
-                input?.focus();
-            });
-            $("modal-new-checklist-item")?.addEventListener("keydown", (e) => {
-                if (e.key === "Enter") {
-                    e.preventDefault();
-                    $("modal-add-checklist-item-btn")?.click();
-                }
-            });
-            $("clear-completed-items-btn")?.addEventListener("click", () => {
-                modalChecklistDraft = modalChecklistDraft.filter((i) => !i.checked);
-                renderModalChecklistItems();
-            });
             $("close-note-modal-btn")?.addEventListener("click", closeNoteModal);
             $("cancel-note-modal-btn")?.addEventListener("click", closeNoteModal);
             $("note-form")?.addEventListener("submit", handleNoteFormSubmit);
@@ -4248,29 +4446,36 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
                 const currentlyPinned = $("note-pinned")?.value === "true";
                 updateNoteModalPinState(!currentlyPinned);
             });
-
-            // Lock Screen & Header Lock listeners
-            $("auth-unlock-form")?.addEventListener("submit", handleAuthUnlockSubmit);
-            $("auth-toggle-password-btn")?.addEventListener("click", () => {
-                const input = $("auth-password-input");
-                const icon = $("auth-toggle-password-icon");
-                const btn = $("auth-toggle-password-btn");
-                if (!input) return;
-                const reveal = input.type === "password";
-                input.type = reveal ? "text" : "password";
-                if (icon) {
-                    icon.className = reveal ? "fa-regular fa-eye-slash text-sm" : "fa-regular fa-eye text-sm";
+            $("modal-type-note-btn")?.addEventListener("click", () => setModalNoteType("note", true));
+            $("modal-type-checklist-btn")?.addEventListener("click", () => setModalNoteType("checklist", true));
+            $("convert-to-checklist-btn")?.addEventListener("click", () => setModalNoteType("checklist", true));
+            $("clear-completed-items-btn")?.addEventListener("click", () => {
+                modalChecklistDraft = modalChecklistDraft.filter((item) => !item.checked);
+                renderModalChecklistItems();
+            });
+            $("modal-add-checklist-item-btn")?.addEventListener("click", () => {
+                const inp = $("modal-new-checklist-item");
+                const val = inp?.value.trim() || "";
+                if (val) {
+                    if (modalChecklistDraft.length === 1 && !modalChecklistDraft[0].text.trim()) {
+                        modalChecklistDraft[0].text = val;
+                    } else {
+                        modalChecklistDraft.push({ text: val, checked: false });
+                    }
+                    inp.value = "";
+                } else {
+                    modalChecklistDraft.push({ text: "", checked: false });
                 }
-                if (btn) {
-                    btn.title = reveal ? "Hide password" : "Show password";
-                    btn.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+                renderModalChecklistItems();
+            });
+            $("modal-new-checklist-item")?.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    $("modal-add-checklist-item-btn")?.click();
                 }
             });
-            $("lock-planner-btn")?.addEventListener("click", lockPlannerUI);
 
-            // Calendar Navigation controls
-            $("selected-day-add-btn")?.addEventListener("click", () => openAddEventModal(selectedDateKey));
-
+            // Calendar Navigation & Month/Year Picker listeners
             $("prev-month-btn")?.addEventListener("click", () => {
                 activeMonthIndex--;
                 if (activeMonthIndex < 0) {
@@ -4279,7 +4484,6 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
                 }
                 renderCalendar();
             });
-
             $("next-month-btn")?.addEventListener("click", () => {
                 activeMonthIndex++;
                 if (activeMonthIndex > 11) {
@@ -4288,48 +4492,6 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
                 }
                 renderCalendar();
             });
-
-            // Touch swipe left/right on calendar to navigate months on mobile
-            const calendarTouchArea = $("calendar-touch-area");
-            if (calendarTouchArea) {
-                let touchStartX = 0;
-                let touchStartY = 0;
-                let touchStartTime = 0;
-
-                calendarTouchArea.addEventListener("touchstart", (e) => {
-                    if (e.touches.length !== 1) return;
-                    touchStartX = e.touches[0].clientX;
-                    touchStartY = e.touches[0].clientY;
-                    touchStartTime = Date.now();
-                }, { passive: true });
-
-                calendarTouchArea.addEventListener("touchend", (e) => {
-                    if (!touchStartTime || e.changedTouches.length !== 1) return;
-                    const dx = e.changedTouches[0].clientX - touchStartX;
-                    const dy = e.changedTouches[0].clientY - touchStartY;
-                    const elapsed = Date.now() - touchStartTime;
-                    touchStartTime = 0;
-
-                    if (elapsed < 700 && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-                        if (dx < 0) {
-                            activeMonthIndex++;
-                            if (activeMonthIndex > 11) {
-                                activeMonthIndex = 0;
-                                activeYear++;
-                            }
-                        } else {
-                            activeMonthIndex--;
-                            if (activeMonthIndex < 0) {
-                                activeMonthIndex = 11;
-                                activeYear--;
-                            }
-                        }
-                        if (isMonthYearPopoverOpen) toggleMonthYearPopover(false);
-                        renderCalendar();
-                    }
-                }, { passive: true });
-            }
-
             $("today-btn")?.addEventListener("click", () => {
                 const now = new Date();
                 activeYear = now.getFullYear();
@@ -4337,8 +4499,6 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
                 selectedDateKey = formatDateKey(now);
                 renderCalendar();
             });
-
-            // Month / Year Popover
             $("month-year-picker-trigger")?.addEventListener("click", (e) => {
                 e.stopPropagation();
                 toggleMonthYearPopover();
