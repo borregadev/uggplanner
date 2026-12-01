@@ -5,13 +5,30 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>UGG Knightsbridge Planner</title>
-    <meta name="theme-color" content="#09090b">
+    <meta id="meta-theme-color" name="theme-color" content="#09090b">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="UGG Planner">
     <link id="pwa-apple-touch-icon" rel="apple-touch-icon">
     <link id="pwa-manifest-link" rel="manifest">
+    <!-- Early theme bootstrap to prevent flash of unstyled light/dark mode -->
+    <script>
+        (function () {
+            try {
+                var savedTheme = localStorage.getItem("ugg_knightsbridge_theme_v1") || "auto";
+                var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+                var isDark = savedTheme === "dark" || (savedTheme === "auto" && prefersDark);
+                if (isDark) {
+                    document.documentElement.classList.add("dark");
+                } else {
+                    document.documentElement.classList.remove("dark");
+                }
+                var metaTheme = document.getElementById("meta-theme-color");
+                if (metaTheme) metaTheme.setAttribute("content", isDark ? "#09090b" : "#F4F5F7");
+            } catch (e) { }
+        })();
+    </script>
     <!-- Favicon & Flaticon UIcons -->
     <link rel="icon" type="image/svg+xml"
         href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23000000'/%3E%3Cpath fill='%23ffffff' d='M22 14a2.5 2.5 0 0 1 2.5 2.5V20h15v-3.5a2.5 2.5 0 0 1 5 0V20H47a5 5 0 0 1 5 5v21a5 5 0 0 1-5 5H17a5 5 0 0 1-5-5V25a5 5 0 0 1 5-5h2.5v-3.5A2.5 2.5 0 0 1 22 14zm-5 15v17h30V29H17z'/%3E%3C/svg%3E">
@@ -29,6 +46,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
+            darkMode: 'class',
             theme: {
                 extend: {
                     fontFamily: {
@@ -58,7 +76,7 @@
             -moz-osx-font-smoothing: grayscale;
         }
 
-        /* Custom print styling for Full-Page A4 Landscape Optimization */
+        /* Custom print styling for Full-Page A4 Landscape Optimization (Always crisp white paper) */
         @media print {
             @page {
                 size: A4 landscape;
@@ -116,12 +134,19 @@
                 flex-direction: column !important;
                 border-radius: 0 !important;
                 border: 1px solid #94a3b8 !important;
+                background: #ffffff !important;
                 box-shadow: none !important;
             }
 
             .calendar-top-bar {
                 padding: 6px 10px !important;
                 flex-shrink: 0 !important;
+                background: #ffffff !important;
+                border-color: #cbd5e1 !important;
+            }
+
+            #current-month-display {
+                color: #09090b !important;
             }
 
             .week-header-row {
@@ -129,6 +154,8 @@
                 padding: 4px 0 !important;
                 flex-shrink: 0 !important;
                 background-color: #f8fafc !important;
+                color: #475569 !important;
+                border-color: #cbd5e1 !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
@@ -149,6 +176,7 @@
                 font-size: 7.5pt !important;
                 padding-top: 4px !important;
                 background-color: #f8fafc !important;
+                color: #475569 !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
@@ -162,8 +190,13 @@
                 padding: 2px 3px !important;
                 overflow: visible !important;
                 background: #ffffff !important;
+                color: #09090b !important;
                 box-shadow: none !important;
                 outline: none !important;
+            }
+
+            .day-cell span {
+                color: #09090b !important;
             }
 
             .day-cell > div:first-child {
@@ -201,7 +234,7 @@
             }
         }
 
-        /* Clean custom scrollbars */
+        /* Clean custom scrollbars (Light & Dark) */
         .clean-scroll::-webkit-scrollbar {
             height: 5px;
             width: 5px;
@@ -220,6 +253,14 @@
             background: #a1a1aa;
         }
 
+        html.dark .clean-scroll::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+        }
+
+        html.dark .clean-scroll::-webkit-scrollbar-thumb:hover {
+            background: #52525b;
+        }
+
         .clean-scroll {
             -webkit-overflow-scrolling: touch;
             scrollbar-width: thin;
@@ -233,6 +274,12 @@
             -ms-overflow-style: none;
             scrollbar-width: none;
             -webkit-overflow-scrolling: touch;
+        }
+
+        /* Ensure native date inputs and selects adapt cleanly in dark mode */
+        html.dark input[type="date"],
+        html.dark select {
+            color-scheme: dark;
         }
 
         /* Mobile event pill: strictly 2 lines with ... ellipsis when overflowing */
@@ -268,6 +315,14 @@
             box-shadow: 0 2px 0 0 #09090b !important;
         }
 
+        html.dark .drop-target-above {
+            box-shadow: 0 -2px 0 0 #fafafa !important;
+        }
+
+        html.dark .drop-target-below {
+            box-shadow: 0 2px 0 0 #fafafa !important;
+        }
+
         /* Animated AI Live Equalizer Bars */
         @keyframes liveEqualizer {
 
@@ -301,44 +356,44 @@
 </head>
 
 <body
-    class="bg-[#F4F5F7] font-sans text-zinc-900 min-h-screen flex flex-col overflow-x-hidden antialiased selection:bg-zinc-200 selection:text-zinc-950">
+    class="bg-[#F4F5F7] dark:bg-zinc-950 font-sans text-zinc-900 dark:text-zinc-100 min-h-screen flex flex-col overflow-x-hidden antialiased selection:bg-zinc-200 selection:text-zinc-950 dark:selection:bg-zinc-800 dark:selection:text-white transition-colors duration-200">
 
     <!-- Authentication Lock Screen -->
     <div id="auth-lock-screen" class="no-print fixed inset-0 z-[100] bg-zinc-950 flex items-center justify-center p-4">
-        <div class="w-full max-w-sm bg-white rounded-3xl border border-zinc-200 shadow-2xl p-7 sm:p-8">
+        <div class="w-full max-w-sm bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 shadow-2xl p-7 sm:p-8">
             <div class="flex flex-col items-center text-center mb-6">
                 <div
-                    class="w-12 h-12 rounded-2xl bg-zinc-950 text-white flex items-center justify-center shadow-sm mb-3.5">
+                    class="w-12 h-12 rounded-2xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center shadow-sm mb-3.5">
                     <i class="fa-regular fa-calendar-check text-lg"></i>
                 </div>
-                <h2 class="text-lg font-bold text-zinc-950 tracking-tight">UGG Knightsbridge</h2>
-                <p class="text-xs text-zinc-500 mt-1">Store Schedule &amp; Planner</p>
+                <h2 class="text-lg font-bold text-zinc-950 dark:text-white tracking-tight">UGG Knightsbridge</h2>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Store Schedule &amp; Planner</p>
             </div>
 
             <form id="auth-unlock-form" class="space-y-4">
                 <div>
                     <label for="auth-password-input"
-                        class="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-1.5">
+                        class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-1.5">
                         Password
                     </label>
                     <div class="relative">
                         <input type="password" id="auth-password-input" required autocomplete="current-password"
                             placeholder="Password"
-                            class="w-full pl-3.5 pr-10 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-950 transition">
+                            class="w-full pl-3.5 pr-10 py-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 dark:focus:ring-white/15 focus:border-zinc-950 dark:focus:border-zinc-500 transition">
                         <button type="button" id="auth-toggle-password-btn" aria-label="Show password"
                             title="Show password"
-                            class="absolute inset-y-0 right-0 px-3 flex items-center justify-center text-zinc-400 hover:text-zinc-700 transition">
+                            class="absolute inset-y-0 right-0 px-3 flex items-center justify-center text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition">
                             <i id="auth-toggle-password-icon" class="fa-regular fa-eye text-sm"></i>
                         </button>
                     </div>
                 </div>
 
                 <p id="auth-error-msg"
-                    class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-center">
+                    class="hidden text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900/70 rounded-xl px-3 py-2 text-center">
                 </p>
 
                 <button type="submit" id="auth-unlock-btn"
-                    class="w-full py-2.5 px-4 bg-zinc-950 hover:bg-zinc-800 active:scale-[0.99] text-white text-xs font-semibold rounded-xl shadow-xs transition flex items-center justify-center gap-2">
+                    class="w-full py-2.5 px-4 bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 active:scale-[0.99] text-white dark:text-zinc-950 text-xs font-semibold rounded-xl shadow-xs transition flex items-center justify-center gap-2">
                     <i class="fa-solid fa-unlock-keyhole text-xs"></i>
                     <span id="auth-unlock-btn-text">Unlock Planner</span>
                 </button>
@@ -348,29 +403,29 @@
 
     <!-- Status Toast -->
     <div id="status-toast"
-        class="hidden no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-[90] bg-zinc-950 text-white px-4 py-2.5 rounded-full shadow-float border border-zinc-800 flex items-center gap-2 text-xs font-medium pointer-events-none">
+        class="hidden no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-[90] bg-zinc-950 dark:bg-zinc-900 text-white px-4 py-2.5 rounded-full shadow-float border border-zinc-800 dark:border-zinc-700 flex items-center gap-2 text-xs font-medium pointer-events-none">
         <i id="status-toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
         <span id="status-toast-msg">Saved</span>
     </div>
 
     <!-- Top Application Header -->
     <header id="app-header"
-        class="hidden no-print sticky top-0 z-30 bg-white/95 backdrop-blur-xl border-b border-zinc-200/80">
+        class="hidden no-print sticky top-0 z-30 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl border-b border-zinc-200/80 dark:border-zinc-800/80 transition-colors">
         <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-2.5 sm:py-0 sm:h-16 flex flex-col sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center gap-2.5 sm:gap-3">
             <!-- Mobile Row 1 (Brand + Actions) / Desktop Left & Right Columns -->
             <div class="flex items-center justify-between gap-2 w-full sm:contents">
                 <!-- Brand & Storage Status -->
                 <div class="flex items-center gap-2 sm:gap-3 min-w-0 sm:justify-self-start sm:order-1">
                     <div
-                        class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-zinc-950 text-white flex items-center justify-center flex-shrink-0 shadow-xs">
+                        class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center flex-shrink-0 shadow-xs">
                         <i class="fa-regular fa-calendar-check text-sm sm:text-base"></i>
                     </div>
                     <div class="min-w-0">
-                        <h1 class="text-[13px] sm:text-base font-bold text-zinc-950 tracking-tight truncate">UGG
+                        <h1 class="text-[13px] sm:text-base font-bold text-zinc-950 dark:text-white tracking-tight truncate">UGG
                             Knightsbridge</h1>
                     </div>
                     <button type="button" id="cloud-sync-pill"
-                        class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-100 hover:bg-zinc-200/70 border border-zinc-200/80 text-[11px] font-medium text-zinc-600 transition flex-shrink-0"
+                        class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-100 hover:bg-zinc-200/70 dark:bg-zinc-800/90 dark:hover:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700/80 text-[11px] font-medium text-zinc-600 dark:text-zinc-300 transition flex-shrink-0"
                         title="Storage sync status">
                         <span id="cloud-sync-dot" class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
                         <span id="cloud-sync-text">Local</span>
@@ -379,21 +434,21 @@
 
                 <!-- Right Actions -->
                 <div class="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0 sm:justify-self-end sm:order-3">
-                    <div class="inline-flex items-center bg-zinc-100/90 p-1 rounded-xl border border-zinc-200/80">
+                    <div class="inline-flex items-center bg-zinc-100/90 dark:bg-zinc-800/90 p-1 rounded-xl border border-zinc-200/80 dark:border-zinc-700/80">
                         <button type="button" id="print-btn" onclick="window.print()"
-                            class="w-7 sm:w-8 lg:w-auto lg:px-3 h-7 rounded-lg text-xs font-semibold text-zinc-600 hover:text-zinc-950 hover:bg-white transition inline-flex items-center justify-center gap-1.5"
+                            class="w-7 sm:w-8 lg:w-auto lg:px-3 h-7 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-white dark:hover:bg-zinc-700 transition inline-flex items-center justify-center gap-1.5"
                             title="Print A4 Landscape">
                             <i class="fa-solid fa-print text-xs w-3.5 text-center"></i>
                             <span class="hidden lg:inline">Print</span>
                         </button>
                         <button type="button" id="settings-btn"
-                            class="w-7 sm:w-8 lg:w-auto lg:px-3 h-7 rounded-lg text-xs font-semibold text-zinc-600 hover:text-zinc-950 hover:bg-white transition inline-flex items-center justify-center gap-1.5"
+                            class="w-7 sm:w-8 lg:w-auto lg:px-3 h-7 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-white dark:hover:bg-zinc-700 transition inline-flex items-center justify-center gap-1.5"
                             title="Settings & Backup">
                             <i class="fa-solid fa-gear text-xs w-3.5 text-center"></i>
                             <span class="hidden lg:inline">Settings</span>
                         </button>
                         <button type="button" id="lock-planner-btn"
-                            class="w-7 sm:w-8 lg:w-auto lg:px-3 h-7 rounded-lg text-xs font-semibold text-zinc-600 hover:text-zinc-950 hover:bg-white transition inline-flex items-center justify-center gap-1.5"
+                            class="w-7 sm:w-8 lg:w-auto lg:px-3 h-7 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-white dark:hover:bg-zinc-700 transition inline-flex items-center justify-center gap-1.5"
                             title="Lock Planner">
                             <i class="fa-solid fa-lock text-xs w-3.5 text-center"></i>
                             <span class="hidden lg:inline">Lock</span>
@@ -401,7 +456,7 @@
                     </div>
 
                     <button type="button" id="primary-action-btn"
-                        class="inline-flex items-center justify-center gap-1.5 w-8 sm:w-[116px] h-8 sm:h-9 bg-zinc-950 hover:bg-zinc-800 active:scale-[0.99] text-white text-xs font-semibold rounded-xl shadow-xs transition flex-shrink-0"
+                        class="inline-flex items-center justify-center gap-1.5 w-8 sm:w-[116px] h-8 sm:h-9 bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 active:scale-[0.99] text-white dark:text-zinc-950 text-xs font-semibold rounded-xl shadow-xs transition flex-shrink-0"
                         title="New Event">
                         <i class="fa-solid fa-plus text-xs w-3 text-center"></i>
                         <span id="primary-action-label" class="hidden sm:inline">New Event</span>
@@ -410,17 +465,17 @@
             </div>
 
             <!-- Workspace Tab Switcher (Dedicated Row 2 on Mobile, Centered Column 2 on Desktop) -->
-            <div class="w-full sm:w-auto sm:order-2 grid grid-cols-2 bg-zinc-100/90 p-1 rounded-xl border border-zinc-200/80 flex-shrink-0 sm:justify-self-center" role="tablist" aria-label="Workspace view">
+            <div class="w-full sm:w-auto sm:order-2 grid grid-cols-2 bg-zinc-100/90 dark:bg-zinc-800/90 p-1 rounded-xl border border-zinc-200/80 dark:border-zinc-700/80 flex-shrink-0 sm:justify-self-center" role="tablist" aria-label="Workspace view">
                 <button type="button" id="tab-calendar-btn" role="tab" aria-selected="true"
-                    class="px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold bg-white text-zinc-950 shadow-2xs transition inline-flex items-center justify-center gap-1.5">
+                    class="px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-950 text-zinc-950 dark:text-white shadow-2xs transition inline-flex items-center justify-center gap-1.5">
                     <i class="fa-regular fa-calendar text-[11px] w-3.5 text-center"></i>
                     <span>Calendar</span>
                 </button>
                 <button type="button" id="tab-notes-btn" role="tab" aria-selected="false"
-                    class="px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 hover:text-zinc-950 transition inline-flex items-center justify-center gap-1.5">
+                    class="px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition inline-flex items-center justify-center gap-1.5">
                     <i class="fa-regular fa-note-sticky text-[11px] w-3.5 text-center"></i>
                     <span>Notes</span>
-                    <span id="notes-tab-count" class="hidden px-1.5 py-0.2 rounded-full bg-zinc-200/90 text-zinc-700 text-[10px] font-bold">0</span>
+                    <span id="notes-tab-count" class="hidden px-1.5 py-0.2 rounded-full bg-zinc-200/90 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200 text-[10px] font-bold">0</span>
                 </button>
             </div>
         </div>
@@ -435,30 +490,30 @@
 
                 <!-- 1. CALENDAR VIEW -->
                 <section id="calendar-touch-area"
-                    class="calendar-shell bg-white rounded-3xl border border-zinc-200/85 shadow-soft overflow-hidden h-[calc(100dvh-7.75rem)] sm:h-[calc(100dvh-5.5rem)] lg:h-full lg:max-h-full flex flex-col min-h-0 lg:flex-1">
+                    class="calendar-shell bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/85 dark:border-zinc-800 shadow-soft overflow-hidden h-[calc(100dvh-7.75rem)] sm:h-[calc(100dvh-5.5rem)] lg:h-full lg:max-h-full flex flex-col min-h-0 lg:flex-1 transition-colors">
                     <!-- Month Navigation Bar -->
                     <div
-                        class="calendar-top-bar px-3.5 sm:px-6 py-2.5 sm:py-4 lg:py-2.5 border-b border-zinc-100 flex items-center justify-between gap-3 relative flex-shrink-0">
+                        class="calendar-top-bar px-3.5 sm:px-6 py-2.5 sm:py-4 lg:py-2.5 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-3 relative flex-shrink-0">
                         <div class="relative">
                             <button type="button" id="month-year-picker-trigger"
-                                class="inline-flex items-center gap-2 text-base sm:text-lg font-bold text-zinc-950 tracking-tight hover:bg-zinc-100/80 px-2.5 py-1.5 -ml-2.5 rounded-xl transition">
+                                class="inline-flex items-center gap-2 text-base sm:text-lg font-bold text-zinc-950 dark:text-white tracking-tight hover:bg-zinc-100/80 dark:hover:bg-zinc-800 px-2.5 py-1.5 -ml-2.5 rounded-xl transition">
                                 <span id="current-month-display">November 2026</span>
                                 <i id="month-year-chevron"
-                                    class="fa-solid fa-chevron-down text-xs text-zinc-400 transition-transform duration-200"></i>
+                                    class="fa-solid fa-chevron-down text-xs text-zinc-400 dark:text-zinc-500 transition-transform duration-200"></i>
                             </button>
 
                             <!-- Month / Year Quick Popover -->
                             <div id="month-year-popover"
-                                class="hidden no-print absolute left-0 top-full mt-2 z-40 w-72 bg-white rounded-2xl shadow-float border border-zinc-200 p-4">
+                                class="hidden no-print absolute left-0 top-full mt-2 z-40 w-72 bg-white dark:bg-zinc-900 rounded-2xl shadow-float border border-zinc-200 dark:border-zinc-800 p-4">
                                 <div class="grid grid-cols-3 gap-3">
                                     <div id="picker-months-grid" class="col-span-2 grid grid-cols-3 gap-1.5"></div>
                                     <div id="picker-years-scroll"
-                                        class="col-span-1 max-h-44 overflow-y-auto clean-scroll border-l border-zinc-100 pl-2 space-y-1">
+                                        class="col-span-1 max-h-44 overflow-y-auto clean-scroll border-l border-zinc-100 dark:border-zinc-800 pl-2 space-y-1">
                                     </div>
                                 </div>
-                                <div class="mt-3 pt-3 border-t border-zinc-100 flex justify-end">
+                                <div class="mt-3 pt-3 border-t border-zinc-100 dark:border-zinc-800 flex justify-end">
                                     <button type="button" id="picker-jump-today-btn"
-                                        class="text-xs font-semibold text-zinc-700 hover:text-zinc-950 px-2.5 py-1 rounded-lg hover:bg-zinc-100 transition">
+                                        class="text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white px-2.5 py-1 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">
                                         Jump to Today
                                     </button>
                                 </div>
@@ -467,18 +522,18 @@
 
                         <!-- Segmented Month Controls -->
                         <div
-                            class="no-print inline-flex items-center bg-zinc-100/90 p-1 rounded-xl border border-zinc-200/80">
+                            class="no-print inline-flex items-center bg-zinc-100/90 dark:bg-zinc-800/90 p-1 rounded-xl border border-zinc-200/80 dark:border-zinc-700/80">
                             <button type="button" id="prev-month-btn"
-                                class="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-600 hover:text-zinc-950 hover:bg-white transition"
+                                class="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-white dark:hover:bg-zinc-700 transition"
                                 title="Previous Month">
                                 <i class="fa-solid fa-chevron-left text-xs"></i>
                             </button>
                             <button type="button" id="today-btn"
-                                class="px-3 h-8 rounded-lg text-xs font-semibold text-zinc-700 hover:text-zinc-950 hover:bg-white transition">
+                                class="px-3 h-8 rounded-lg text-xs font-semibold text-zinc-700 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white hover:bg-white dark:hover:bg-zinc-700 transition">
                                 Today
                             </button>
                             <button type="button" id="next-month-btn"
-                                class="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-600 hover:text-zinc-950 hover:bg-white transition"
+                                class="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-white dark:hover:bg-zinc-700 transition"
                                 title="Next Month">
                                 <i class="fa-solid fa-chevron-right text-xs"></i>
                             </button>
@@ -487,7 +542,7 @@
 
                     <!-- Weekday Header Row -->
                     <div
-                        class="week-header-row grid grid-cols-[28px_repeat(7,minmax(0,1fr))] sm:grid-cols-[36px_repeat(7,minmax(0,1fr))] bg-zinc-50/70 border-b border-zinc-200/70 py-2 sm:py-2.5 lg:py-1.5 text-center text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-zinc-400 select-none flex-shrink-0">
+                        class="week-header-row grid grid-cols-[28px_repeat(7,minmax(0,1fr))] sm:grid-cols-[36px_repeat(7,minmax(0,1fr))] bg-zinc-50/70 dark:bg-zinc-950/60 border-b border-zinc-200/70 dark:border-zinc-800 py-2 sm:py-2.5 lg:py-1.5 text-center text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 select-none flex-shrink-0">
                         <div class="px-1">Wk</div>
                         <div>Mon</div>
                         <div>Tue</div>
@@ -506,23 +561,23 @@
 
                 <!-- 2. NOTES WORKSPACE VIEW (Swapped in place of Calendar when Notes tab is active) -->
                 <section id="notes-workspace-view"
-                    class="hidden no-print bg-white rounded-3xl border border-zinc-200/85 shadow-soft overflow-hidden lg:flex-1 lg:overflow-y-auto clean-scroll">
+                    class="hidden no-print bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/85 dark:border-zinc-800 shadow-soft overflow-hidden lg:flex-1 lg:overflow-y-auto clean-scroll transition-colors">
                     <!-- Notes Header & Search Bar -->
-                    <div class="px-4 sm:px-6 py-4 border-b border-zinc-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="px-4 sm:px-6 py-4 border-b border-zinc-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="flex items-center gap-2.5">
-                            <h2 class="text-base sm:text-lg font-bold text-zinc-950 tracking-tight">Notes &amp; To-Dos</h2>
+                            <h2 class="text-base sm:text-lg font-bold text-zinc-950 dark:text-white tracking-tight">Notes &amp; To-Dos</h2>
                             <span id="notes-total-badge"
-                                class="px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600 text-[11px] font-semibold">0</span>
+                                class="px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 text-[11px] font-semibold">0</span>
                         </div>
 
                         <div class="flex items-center gap-2">
                             <div class="relative flex-1 sm:w-56">
-                                <i class="fa-solid fa-magnifying-glass text-[11px] text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                <i class="fa-solid fa-magnifying-glass text-[11px] text-zinc-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                                 <input type="text" id="notes-search-input" placeholder="Search..."
-                                    class="w-full pl-8 pr-3 py-1.5 bg-zinc-50 border border-zinc-200/90 rounded-xl text-xs text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-950 transition">
+                                    class="w-full pl-8 pr-3 py-1.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200/90 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 dark:focus:ring-white/15 focus:border-zinc-950 dark:focus:border-zinc-500 transition">
                             </div>
                             <button type="button" id="notes-new-inline-btn"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold rounded-xl transition flex-shrink-0">
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-semibold rounded-xl transition flex-shrink-0">
                                 <i class="fa-solid fa-plus text-[10px]"></i>
                                 <span>Add Note</span>
                             </button>
@@ -530,10 +585,10 @@
                     </div>
 
                     <!-- Category Filter Pills -->
-                    <div class="px-4 sm:px-6 py-2.5 bg-zinc-50/70 border-b border-zinc-200/70 flex items-center justify-between gap-2">
+                    <div class="px-4 sm:px-6 py-2.5 bg-zinc-50/70 dark:bg-zinc-950/50 border-b border-zinc-200/70 dark:border-zinc-800 flex items-center justify-between gap-2">
                         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="notes-category-filters"></div>
                         <button type="button" id="toggle-tag-manager-btn"
-                            class="px-2.5 py-1 rounded-full text-[11px] font-semibold text-zinc-600 hover:text-zinc-950 hover:bg-zinc-200/70 border border-zinc-200/80 bg-white transition inline-flex items-center gap-1 flex-shrink-0"
+                            class="px-2.5 py-1 rounded-full text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-200/70 dark:hover:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 bg-white dark:bg-zinc-900 transition inline-flex items-center gap-1 flex-shrink-0"
                             title="Create or delete tags">
                             <i class="fa-solid fa-tag text-[9.5px]"></i>
                             <span>Tags</span>
@@ -541,14 +596,14 @@
                     </div>
 
                     <!-- Inline Tag Manager Drawer (Create / Delete Tags) -->
-                    <div id="note-tag-manager-drawer" class="hidden px-4 sm:px-6 py-3 bg-zinc-50 border-b border-zinc-200/70 space-y-2.5">
+                    <div id="note-tag-manager-drawer" class="hidden px-4 sm:px-6 py-3 bg-zinc-50 dark:bg-zinc-950/70 border-b border-zinc-200/70 dark:border-zinc-800 space-y-2.5">
                         <div class="flex flex-col sm:flex-row sm:items-center gap-2">
                             <input type="text" id="new-note-tag-input" maxlength="24" placeholder="New tag name..."
-                                class="flex-1 sm:max-w-xs px-3 py-1.5 bg-white border border-zinc-200 rounded-xl text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-950 transition">
+                                class="flex-1 sm:max-w-xs px-3 py-1.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 dark:focus:ring-white/15 focus:border-zinc-950 dark:focus:border-zinc-500 transition">
                             <div class="flex items-center gap-2">
                                 <div id="new-tag-color-swatches" class="flex items-center gap-1.5"></div>
                                 <button type="button" id="create-note-tag-btn"
-                                    class="px-3 py-1.5 bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold rounded-xl transition flex-shrink-0">
+                                    class="px-3 py-1.5 bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-semibold rounded-xl transition flex-shrink-0">
                                     Add Tag
                                 </button>
                             </div>
@@ -557,16 +612,16 @@
                     </div>
 
                     <!-- Quick Scratchpad Composer -->
-                    <form id="quick-note-form" class="px-4 sm:px-6 py-3.5 border-b border-zinc-100 bg-white space-y-2.5">
+                    <form id="quick-note-form" class="px-4 sm:px-6 py-3.5 border-b border-zinc-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
-                            <div class="inline-flex items-center bg-zinc-100 p-0.5 rounded-lg border border-zinc-200/80" role="group" aria-label="Quick entry type">
+                            <div class="inline-flex items-center bg-zinc-100 dark:bg-zinc-800 p-0.5 rounded-lg border border-zinc-200/80 dark:border-zinc-700/80" role="group" aria-label="Quick entry type">
                                 <button type="button" id="quick-type-note-btn"
-                                    class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-zinc-950 shadow-2xs transition inline-flex items-center gap-1.5">
+                                    class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white dark:bg-zinc-950 text-zinc-950 dark:text-white shadow-2xs transition inline-flex items-center gap-1.5">
                                     <i class="fa-regular fa-note-sticky text-[10px]"></i>
                                     <span>Text Note</span>
                                 </button>
                                 <button type="button" id="quick-type-checklist-btn"
-                                    class="px-2.5 py-1 rounded-md text-[11px] font-semibold text-zinc-600 hover:text-zinc-950 transition inline-flex items-center gap-1.5">
+                                    class="px-2.5 py-1 rounded-md text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition inline-flex items-center gap-1.5">
                                     <i class="fa-regular fa-square-check text-[10px]"></i>
                                     <span>Checklist</span>
                                 </button>
@@ -574,12 +629,12 @@
                         </div>
                         <div class="flex flex-col sm:flex-row gap-2">
                             <input type="text" id="quick-note-title" placeholder="Title"
-                                class="sm:w-1/3 px-3 py-2 bg-zinc-50 border border-zinc-200/90 rounded-xl text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-950 transition">
+                                class="sm:w-1/3 px-3 py-2 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200/90 dark:border-zinc-800 rounded-xl text-xs font-medium text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 dark:focus:ring-white/15 focus:border-zinc-950 dark:focus:border-zinc-500 transition">
                             <div class="flex-1 flex items-center gap-2">
                                 <input type="text" id="quick-note-body" placeholder="Write a note..."
-                                    class="flex-1 px-3 py-2 bg-zinc-50 border border-zinc-200/90 rounded-xl text-xs text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-950 transition">
+                                    class="flex-1 px-3 py-2 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200/90 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 dark:focus:ring-white/15 focus:border-zinc-950 dark:focus:border-zinc-500 transition">
                                 <select id="quick-note-category" aria-label="Note category"
-                                    class="px-2.5 py-2 bg-zinc-50 border border-zinc-200/90 rounded-xl text-xs font-medium text-zinc-700 focus:bg-white focus:outline-none focus:border-zinc-950 transition">
+                                    class="px-2.5 py-2 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200/90 dark:border-zinc-800 rounded-xl text-xs font-medium text-zinc-700 dark:text-zinc-200 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-500 transition">
                                     <option value="general">General</option>
                                     <option value="tasks">To-Do</option>
                                     <option value="visual">Visual</option>
@@ -587,7 +642,7 @@
                                     <option value="team">Team</option>
                                 </select>
                                 <button type="submit"
-                                    class="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold rounded-xl transition flex-shrink-0">
+                                    class="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-semibold rounded-xl transition flex-shrink-0">
                                     Save
                                 </button>
                             </div>
@@ -606,17 +661,17 @@
             <aside class="no-print lg:col-span-4 xl:col-span-3 flex flex-col gap-5 lg:gap-3.5 lg:h-[calc(100vh-5.75rem)] lg:max-h-[calc(100vh-5.75rem)] lg:min-h-0 lg:overflow-y-auto clean-scroll lg:pr-0.5">
 
                 <!-- Selected Day Inspector Card (Shown on Calendar tab) -->
-                <section id="selected-day-card" class="flex-shrink-0 bg-white rounded-3xl border border-zinc-200/85 shadow-soft p-5 lg:p-4">
-                    <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-zinc-100">
+                <section id="selected-day-card" class="flex-shrink-0 bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/85 dark:border-zinc-800 shadow-soft p-5 lg:p-4 transition-colors">
+                    <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-zinc-100 dark:border-zinc-800">
                         <div class="min-w-0">
                             <span
-                                class="block text-[10px] font-semibold uppercase tracking-widest text-zinc-400">Selected
+                                class="block text-[10px] font-semibold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">Selected
                                 Day</span>
-                            <h2 id="selected-day-title" class="text-sm font-bold text-zinc-950 truncate mt-0.5">
+                            <h2 id="selected-day-title" class="text-sm font-bold text-zinc-950 dark:text-white truncate mt-0.5">
                                 Wednesday, 25 Nov 2026</h2>
                         </div>
                         <button type="button" id="selected-day-add-btn"
-                            class="w-8 h-8 rounded-xl bg-zinc-100 hover:bg-zinc-950 text-zinc-700 hover:text-white flex items-center justify-center transition flex-shrink-0"
+                            class="w-8 h-8 rounded-xl bg-zinc-100 hover:bg-zinc-950 dark:bg-zinc-800 dark:hover:bg-white text-zinc-700 hover:text-white dark:text-zinc-200 dark:hover:text-zinc-950 flex items-center justify-center transition flex-shrink-0"
                             title="Add event to selected day">
                             <i class="fa-solid fa-plus text-xs"></i>
                         </button>
@@ -625,14 +680,14 @@
                 </section>
 
                 <!-- Pinned Notes Quick Card (Shown on Notes tab) -->
-                <section id="pinned-notes-card" class="hidden flex-shrink-0 bg-white rounded-3xl border border-zinc-200/85 shadow-soft p-5">
-                    <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-zinc-100">
+                <section id="pinned-notes-card" class="hidden flex-shrink-0 bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/85 dark:border-zinc-800 shadow-soft p-5 transition-colors">
+                    <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-zinc-100 dark:border-zinc-800">
                         <div class="min-w-0">
-                            <span class="block text-[10px] font-semibold uppercase tracking-widest text-zinc-400">Quick Focus</span>
-                            <h2 class="text-sm font-bold text-zinc-950 truncate mt-0.5">Pinned Notes</h2>
+                            <span class="block text-[10px] font-semibold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">Quick Focus</span>
+                            <h2 class="text-sm font-bold text-zinc-950 dark:text-white truncate mt-0.5">Pinned Notes</h2>
                         </div>
                         <button type="button" id="pinned-card-new-btn"
-                            class="w-8 h-8 rounded-xl bg-zinc-100 hover:bg-zinc-950 text-zinc-700 hover:text-white flex items-center justify-center transition flex-shrink-0"
+                            class="w-8 h-8 rounded-xl bg-zinc-100 hover:bg-zinc-950 dark:bg-zinc-800 dark:hover:bg-white text-zinc-700 hover:text-white dark:text-zinc-200 dark:hover:text-zinc-950 flex items-center justify-center transition flex-shrink-0"
                             title="Create new note">
                             <i class="fa-solid fa-plus text-xs"></i>
                         </button>
@@ -641,18 +696,18 @@
                 </section>
 
                 <!-- AI Schedule & Notes Assistant Card -->
-                <section class="flex-shrink-0 bg-white rounded-3xl border border-zinc-200/85 shadow-soft p-5 lg:p-4">
+                <section class="flex-shrink-0 bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/85 dark:border-zinc-800 shadow-soft p-5 lg:p-4 transition-colors">
                     <div class="flex items-center justify-between gap-2 mb-3.5">
                         <div class="flex items-center gap-2">
                             <div
-                                class="w-7 h-7 rounded-lg bg-zinc-950 text-white flex items-center justify-center shadow-2xs">
+                                class="w-7 h-7 rounded-lg bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center shadow-2xs">
                                 <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                                     <path d="M11 2L13.1 7.9L19 10L13.1 12.1L11 18L8.9 12.1L3 10L8.9 7.9L11 2Z" />
                                     <path class="animate-pulse" d="M18.5 14L19.4 16.6L22 17.5L19.4 18.4L18.5 21L17.6 18.4L15 17.5L17.6 16.6L18.5 14Z" />
                                     <circle cx="19" cy="5" r="1.15" class="opacity-85" />
                                 </svg>
                             </div>
-                            <h2 class="text-sm font-bold text-zinc-950 tracking-tight">AI Assistant</h2>
+                            <h2 class="text-sm font-bold text-zinc-950 dark:text-white tracking-tight">AI Assistant</h2>
                         </div>
                         <div class="flex items-center gap-1.5">
                             <button type="button" id="ai-live-call-btn"
@@ -686,22 +741,22 @@
                     <form id="ai-command-form" class="relative flex items-center gap-1.5">
                         <div class="relative flex-1 min-w-0">
                             <input type="text" id="ai-command-input" placeholder="Ask or add..."
-                                class="w-full pl-3.5 pr-9 py-2.5 bg-zinc-50 border border-zinc-200/90 rounded-xl text-xs text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-950 transition">
+                                class="w-full pl-3.5 pr-9 py-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200/90 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 dark:focus:ring-white/15 focus:border-zinc-950 dark:focus:border-zinc-500 transition">
                             <button type="button" id="ai-voice-btn"
-                                class="absolute inset-y-0 right-0 px-2.5 text-zinc-400 hover:text-zinc-800 flex items-center justify-center transition"
+                                class="absolute inset-y-0 right-0 px-2.5 text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 flex items-center justify-center transition"
                                 title="Dictate command">
                                 <i id="ai-voice-icon" class="fi fi-rr-microphone text-sm leading-none"></i>
                             </button>
                         </div>
                         <button type="submit" id="ai-submit-btn"
-                            class="w-9 h-9 rounded-xl bg-zinc-100 hover:bg-zinc-950 text-zinc-700 hover:text-white flex items-center justify-center transition flex-shrink-0"
+                            class="w-9 h-9 rounded-xl bg-zinc-100 hover:bg-zinc-950 dark:bg-zinc-800 dark:hover:bg-white text-zinc-700 hover:text-white dark:text-zinc-200 dark:hover:text-zinc-950 flex items-center justify-center transition flex-shrink-0"
                             title="Send">
                             <i class="fa-solid fa-arrow-up text-xs"></i>
                         </button>
                     </form>
 
                     <!-- Live Voice Session Status Bar -->
-                    <div id="live-call-panel" class="hidden mt-4 pt-4 border-t border-zinc-100">
+                    <div id="live-call-panel" class="hidden mt-4 pt-4 border-t border-zinc-100 dark:border-zinc-800">
                         <div
                             class="relative overflow-hidden bg-gradient-to-br from-zinc-900 via-zinc-950 to-black text-white rounded-2xl px-3.5 py-3 flex items-center justify-between gap-2.5 shadow-[0_10px_25px_-6px_rgba(9,9,11,0.55),inset_0_1px_0_rgba(255,255,255,0.1)] ring-1 ring-white/10">
                             <div
@@ -743,12 +798,12 @@
                     </div>
 
                     <!-- Live Transcript (Hidden until speech begins) -->
-                    <div id="ai-transcript-wrapper" class="hidden mt-4 pt-4 border-t border-zinc-100">
+                    <div id="ai-transcript-wrapper" class="hidden mt-4 pt-4 border-t border-zinc-100 dark:border-zinc-800">
                         <div class="flex items-center justify-between mb-2.5">
-                            <span class="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">Live
+                            <span class="text-[10px] font-semibold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">Live
                                 Transcript</span>
                             <button type="button" id="ai-transcript-clear-btn"
-                                class="text-[11px] font-medium text-zinc-400 hover:text-zinc-700 transition">
+                                class="text-[11px] font-medium text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition">
                                 Clear
                             </button>
                         </div>
@@ -758,41 +813,41 @@
                 </section>
 
                 <!-- Schedule Briefing Card (Collapsed by default) -->
-                <section class="flex-shrink-0 bg-white rounded-3xl border border-zinc-200/85 shadow-soft p-5 lg:p-4">
+                <section class="flex-shrink-0 bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/85 dark:border-zinc-800 shadow-soft p-5 lg:p-4 transition-colors">
                     <div class="flex items-center justify-between gap-2">
                         <button type="button" id="ai-briefing-toggle-btn"
                             class="flex items-center gap-2 text-left flex-1 min-w-0 group">
                             <span
-                                class="text-xs font-bold text-zinc-950 tracking-tight group-hover:text-zinc-700 transition">Schedule
+                                class="text-xs font-bold text-zinc-950 dark:text-white tracking-tight group-hover:text-zinc-700 dark:group-hover:text-zinc-300 transition">Schedule
                                 Briefing</span>
                             <i id="ai-briefing-toggle-icon"
-                                class="fa-solid fa-chevron-down text-[10px] text-zinc-400"></i>
+                                class="fa-solid fa-chevron-down text-[10px] text-zinc-400 dark:text-zinc-500"></i>
                         </button>
                         <button type="button" id="ai-briefing-refresh-btn"
-                            class="w-7 h-7 rounded-lg hover:bg-zinc-100 text-zinc-400 hover:text-zinc-800 flex items-center justify-center transition"
+                            class="w-7 h-7 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 flex items-center justify-center transition"
                             title="Refresh Briefing">
                             <i class="fa-solid fa-arrows-rotate text-[11px]"></i>
                         </button>
                     </div>
 
-                    <div id="ai-briefing-body" class="hidden mt-4 pt-4 border-t border-zinc-100 space-y-4">
+                    <div id="ai-briefing-body" class="hidden mt-4 pt-4 border-t border-zinc-100 dark:border-zinc-800 space-y-4">
                         <div>
                             <div class="flex items-center justify-between mb-1.5">
                                 <span
-                                    class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Today</span>
-                                <span id="briefing-today-date" class="text-[10px] font-medium text-zinc-400"></span>
+                                    class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">Today</span>
+                                <span id="briefing-today-date" class="text-[10px] font-medium text-zinc-400 dark:text-zinc-500"></span>
                             </div>
                             <div id="briefing-today-list" class="space-y-1"></div>
                         </div>
                         <div>
                             <span
-                                class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Rest
+                                class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1.5">Rest
                                 of This Week</span>
                             <div id="briefing-this-week-list" class="space-y-1"></div>
                         </div>
                         <div>
                             <span
-                                class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Next
+                                class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1.5">Next
                                 Week</span>
                             <div id="briefing-next-week-list" class="space-y-1"></div>
                         </div>
@@ -805,14 +860,14 @@
 
     <!-- Add / Edit Event Modal -->
     <div id="event-modal"
-        class="hidden no-print fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        class="hidden no-print fixed inset-0 bg-zinc-950/40 dark:bg-black/70 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div
-            class="bg-white rounded-t-3xl sm:rounded-3xl shadow-float border border-zinc-200 w-full max-w-md overflow-hidden p-6">
-            <div class="flex items-center justify-between pb-4 border-b border-zinc-100">
-                <h3 id="modal-title" class="font-semibold text-zinc-950 text-[15px] tracking-tight">Add All-Day Event
+            class="bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-3xl shadow-float border border-zinc-200 dark:border-zinc-800 w-full max-w-md overflow-hidden p-6">
+            <div class="flex items-center justify-between pb-4 border-b border-zinc-100 dark:border-zinc-800">
+                <h3 id="modal-title" class="font-semibold text-zinc-950 dark:text-white text-[15px] tracking-tight">Add All-Day Event
                 </h3>
                 <button type="button" id="close-modal-btn"
-                    class="text-zinc-400 hover:text-zinc-800 rounded-xl hover:bg-zinc-100 transition w-8 h-8 flex items-center justify-center">
+                    class="text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 transition w-8 h-8 flex items-center justify-center">
                     <i class="fa-solid fa-xmark text-sm"></i>
                 </button>
             </div>
@@ -823,34 +878,34 @@
 
                 <div>
                     <label for="event-title"
-                        class="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-1.5">Event
+                        class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-1.5">Event
                         Title</label>
                     <input type="text" id="event-title" required placeholder="Event title"
-                        class="w-full px-3.5 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-zinc-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-950 transition">
+                        class="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-zinc-100 text-sm focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 dark:focus:ring-white/15 focus:border-zinc-950 dark:focus:border-zinc-500 transition">
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label for="event-start-date"
-                            class="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-1.5">Start
+                            class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-1.5">Start
                             Date</label>
                         <input type="date" id="event-start-date" required
-                            class="w-full px-3 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-zinc-900 text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-950 transition">
+                            class="w-full px-3 py-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-zinc-100 text-xs font-medium focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 dark:focus:ring-white/15 focus:border-zinc-950 dark:focus:border-zinc-500 transition">
                     </div>
                     <div>
                         <label for="event-end-date"
-                            class="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-1.5">End
+                            class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-1.5">End
                             Date</label>
                         <input type="date" id="event-end-date" required
-                            class="w-full px-3 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-zinc-900 text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-950 transition">
+                            class="w-full px-3 py-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-zinc-100 text-xs font-medium focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 dark:focus:ring-white/15 focus:border-zinc-950 dark:focus:border-zinc-500 transition">
                     </div>
                 </div>
 
                 <div>
                     <label for="event-recurrence"
-                        class="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-1.5">Repeat</label>
+                        class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-1.5">Repeat</label>
                     <select id="event-recurrence"
-                        class="w-full px-3.5 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-zinc-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-950 transition">
+                        class="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-zinc-100 text-sm focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 dark:focus:ring-white/15 focus:border-zinc-950 dark:focus:border-zinc-500 transition">
                         <option value="none">Does not repeat</option>
                         <option value="daily">Daily</option>
                         <option value="weekly">Weekly</option>
@@ -862,25 +917,25 @@
 
                 <div>
                     <div class="flex items-center justify-between mb-2">
-                        <span class="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">Label
+                        <span class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Label
                             Color</span>
-                        <span id="selected-color-name" class="text-[11px] font-semibold text-zinc-700">Blue</span>
+                        <span id="selected-color-name" class="text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">Blue</span>
                     </div>
                     <div id="color-picker-options" class="flex flex-wrap items-center gap-2"></div>
                 </div>
 
-                <div class="flex items-center justify-between gap-2 pt-4 border-t border-zinc-100">
+                <div class="flex items-center justify-between gap-2 pt-4 border-t border-zinc-100 dark:border-zinc-800">
                     <button type="button" id="delete-event-btn"
-                        class="hidden px-3.5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs font-semibold transition">
+                        class="hidden px-3.5 py-2.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 rounded-xl text-xs font-semibold transition">
                         Delete
                     </button>
                     <div class="flex items-center gap-2 ml-auto">
                         <button type="button" id="cancel-modal-btn"
-                            class="px-4 py-2.5 border border-zinc-200 text-zinc-600 rounded-xl text-xs font-semibold hover:bg-zinc-50 transition">
+                            class="px-4 py-2.5 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl text-xs font-semibold hover:bg-zinc-50 dark:hover:bg-zinc-800 transition">
                             Cancel
                         </button>
                         <button type="submit"
-                            class="px-5 py-2.5 bg-zinc-950 hover:bg-zinc-800 text-white rounded-xl text-xs font-semibold transition">
+                            class="px-5 py-2.5 bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 rounded-xl text-xs font-semibold transition">
                             Save Event
                         </button>
                     </div>
@@ -891,19 +946,19 @@
 
     <!-- Add / Edit Note Modal -->
     <div id="note-modal"
-        class="hidden no-print fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        class="hidden no-print fixed inset-0 bg-zinc-950/40 dark:bg-black/70 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div
-            class="bg-white rounded-t-3xl sm:rounded-3xl shadow-float border border-zinc-200 w-full max-w-lg overflow-hidden p-6">
-            <div class="flex items-center justify-between pb-4 border-b border-zinc-100">
-                <h3 id="note-modal-title" class="font-semibold text-zinc-950 text-[15px] tracking-tight">New Note</h3>
+            class="bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-3xl shadow-float border border-zinc-200 dark:border-zinc-800 w-full max-w-lg overflow-hidden p-6">
+            <div class="flex items-center justify-between pb-4 border-b border-zinc-100 dark:border-zinc-800">
+                <h3 id="note-modal-title" class="font-semibold text-zinc-950 dark:text-white text-[15px] tracking-tight">New Note</h3>
                 <div class="flex items-center gap-1.5">
                     <button type="button" id="note-modal-pin-btn"
-                        class="w-8 h-8 rounded-xl border border-zinc-200 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-50 flex items-center justify-center transition"
+                        class="w-8 h-8 rounded-xl border border-zinc-200 dark:border-zinc-700 text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-50 dark:hover:bg-zinc-800 flex items-center justify-center transition"
                         title="Pin note to top">
                         <i class="fa-solid fa-thumbtack text-xs"></i>
                     </button>
                     <button type="button" id="close-note-modal-btn"
-                        class="text-zinc-400 hover:text-zinc-800 rounded-xl hover:bg-zinc-100 transition w-8 h-8 flex items-center justify-center">
+                        class="text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 transition w-8 h-8 flex items-center justify-center">
                         <i class="fa-solid fa-xmark text-sm"></i>
                     </button>
                 </div>
@@ -917,33 +972,33 @@
 
                 <!-- Entry Mode Switcher (Text Note vs. Interactive Checklist) -->
                 <div class="flex items-center justify-between gap-2">
-                    <div class="grid grid-cols-2 bg-zinc-100 p-1 rounded-xl border border-zinc-200/80 w-full sm:w-auto" role="group" aria-label="Note format">
+                    <div class="grid grid-cols-2 bg-zinc-100 dark:bg-zinc-800 p-1 rounded-xl border border-zinc-200/80 dark:border-zinc-700/80 w-full sm:w-auto" role="group" aria-label="Note format">
                         <button type="button" id="modal-type-note-btn"
-                            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-zinc-950 shadow-2xs transition inline-flex items-center justify-center gap-1.5">
+                            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-950 text-zinc-950 dark:text-white shadow-2xs transition inline-flex items-center justify-center gap-1.5">
                             <i class="fa-regular fa-note-sticky text-[11px]"></i>
                             <span>Text Note</span>
                         </button>
                         <button type="button" id="modal-type-checklist-btn"
-                            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 hover:text-zinc-950 transition inline-flex items-center justify-center gap-1.5">
+                            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition inline-flex items-center justify-center gap-1.5">
                             <i class="fa-regular fa-square-check text-[11px]"></i>
                             <span>Checklist</span>
                         </button>
                     </div>
-                    <span id="modal-checklist-progress" class="hidden text-[11px] font-semibold text-zinc-500">0/0 done</span>
+                    <span id="modal-checklist-progress" class="hidden text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">0/0 done</span>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div class="sm:col-span-2">
                         <label for="note-title"
-                            class="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-1.5">Title</label>
+                            class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-1.5">Title</label>
                         <input type="text" id="note-title" required placeholder="Title"
-                            class="w-full px-3.5 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-zinc-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-950 transition">
+                            class="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-zinc-100 text-sm focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 dark:focus:ring-white/15 focus:border-zinc-950 dark:focus:border-zinc-500 transition">
                     </div>
                     <div>
                         <label for="note-category"
-                            class="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-1.5">Category</label>
+                            class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-1.5">Category</label>
                         <select id="note-category"
-                            class="w-full px-3 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-zinc-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-950 transition">
+                            class="w-full px-3 py-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-zinc-100 text-sm focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 dark:focus:ring-white/15 focus:border-zinc-950 dark:focus:border-zinc-500 transition">
                             <option value="general">General</option>
                             <option value="tasks">To-Do &amp; Tasks</option>
                             <option value="visual">Visual &amp; Floor</option>
@@ -957,54 +1012,54 @@
                 <div id="note-text-editor-wrap">
                     <div class="flex items-center justify-between mb-1.5">
                         <label for="note-content"
-                            class="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">Content</label>
+                            class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Content</label>
                         <button type="button" id="convert-to-checklist-btn"
-                            class="text-[11px] font-semibold text-zinc-600 hover:text-zinc-950 transition inline-flex items-center gap-1">
+                            class="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition inline-flex items-center gap-1">
                             <i class="fa-regular fa-square-check text-[10px]"></i>
                             <span>Convert lines to checklist</span>
                         </button>
                     </div>
                     <textarea id="note-content" rows="6" placeholder="Content..."
-                        class="w-full px-3.5 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-zinc-900 text-sm leading-relaxed focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-950 transition resize-y"></textarea>
+                        class="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-zinc-100 text-sm leading-relaxed focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 dark:focus:ring-white/15 focus:border-zinc-950 dark:focus:border-zinc-500 transition resize-y"></textarea>
                 </div>
 
                 <!-- Interactive Checklist Builder -->
                 <div id="note-checklist-editor-wrap" class="hidden space-y-2.5">
                     <div class="flex items-center justify-between">
-                        <span class="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">Checklist Items</span>
+                        <span class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Checklist Items</span>
                         <button type="button" id="clear-completed-items-btn"
-                            class="hidden text-[11px] font-semibold text-zinc-500 hover:text-rose-600 transition">
+                            class="hidden text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 transition">
                             Clear checked
                         </button>
                     </div>
                     <div id="modal-checklist-items" class="space-y-1.5 max-h-56 overflow-y-auto clean-scroll pr-0.5"></div>
                     <div class="flex items-center gap-2 pt-1">
                         <input type="text" id="modal-new-checklist-item" placeholder="New item..."
-                            class="flex-1 px-3.5 py-2 bg-zinc-50 border border-zinc-200 rounded-xl text-xs text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-950 transition">
+                            class="flex-1 px-3.5 py-2 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 dark:focus:ring-white/15 focus:border-zinc-950 dark:focus:border-zinc-500 transition">
                         <button type="button" id="modal-add-checklist-item-btn"
-                            class="px-3 py-2 bg-zinc-100 hover:bg-zinc-200/80 text-zinc-800 border border-zinc-200 rounded-xl text-xs font-semibold transition flex-shrink-0">
+                            class="px-3 py-2 bg-zinc-100 hover:bg-zinc-200/80 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs font-semibold transition flex-shrink-0">
                             <i class="fa-solid fa-plus text-[10px]"></i> Add
                         </button>
                     </div>
                 </div>
 
                 <div>
-                    <span class="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-2">Card Tint</span>
+                    <span class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-2">Card Tint</span>
                     <div id="note-color-swatches" class="flex items-center gap-2"></div>
                 </div>
 
-                <div class="flex items-center justify-between gap-2 pt-4 border-t border-zinc-100">
+                <div class="flex items-center justify-between gap-2 pt-4 border-t border-zinc-100 dark:border-zinc-800">
                     <button type="button" id="delete-note-btn"
-                        class="hidden px-3.5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs font-semibold transition">
+                        class="hidden px-3.5 py-2.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 rounded-xl text-xs font-semibold transition">
                         Delete
                     </button>
                     <div class="flex items-center gap-2 ml-auto">
                         <button type="button" id="cancel-note-modal-btn"
-                            class="px-4 py-2.5 border border-zinc-200 text-zinc-600 rounded-xl text-xs font-semibold hover:bg-zinc-50 transition">
+                            class="px-4 py-2.5 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl text-xs font-semibold hover:bg-zinc-50 dark:hover:bg-zinc-800 transition">
                             Cancel
                         </button>
                         <button type="submit"
-                            class="px-5 py-2.5 bg-zinc-950 hover:bg-zinc-800 text-white rounded-xl text-xs font-semibold transition">
+                            class="px-5 py-2.5 bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 rounded-xl text-xs font-semibold transition">
                             Save
                         </button>
                     </div>
@@ -1015,37 +1070,37 @@
 
     <!-- Recurring Color Change Prompt Modal -->
     <div id="color-recurring-modal"
-        class="hidden no-print fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        class="hidden no-print fixed inset-0 bg-zinc-950/40 dark:bg-black/70 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div
-            class="bg-white rounded-t-3xl sm:rounded-3xl shadow-float border border-zinc-200 w-full max-w-sm overflow-hidden p-6 text-center">
+            class="bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-3xl shadow-float border border-zinc-200 dark:border-zinc-800 w-full max-w-sm overflow-hidden p-6 text-center">
             <div
-                class="w-12 h-12 bg-zinc-100 text-zinc-900 rounded-2xl flex items-center justify-center mx-auto mb-4 text-xl">
+                class="w-12 h-12 bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 rounded-2xl flex items-center justify-center mx-auto mb-4 text-xl">
                 <i class="fa-solid fa-palette"></i>
             </div>
-            <h3 class="font-semibold text-zinc-950 text-base mb-1.5">Change Color of Repeating Event</h3>
-            <p class="text-xs text-zinc-500 mb-5">Do you want to change the color for just this day or all events in the
+            <h3 class="font-semibold text-zinc-950 dark:text-white text-base mb-1.5">Change Color of Repeating Event</h3>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-5">Do you want to change the color for just this day or all events in the
                 series?</p>
 
             <div class="space-y-2">
                 <button type="button" id="color-single-btn"
-                    class="w-full py-3 px-4 bg-zinc-50 hover:bg-zinc-100 text-zinc-800 border border-zinc-200/80 rounded-xl text-xs font-semibold transition text-left flex items-center justify-between">
+                    class="w-full py-3 px-4 bg-zinc-50 hover:bg-zinc-100 dark:bg-zinc-800/80 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border border-zinc-200/80 dark:border-zinc-700/80 rounded-xl text-xs font-semibold transition text-left flex items-center justify-between">
                     <span>Just this day</span>
                     <i class="fa-solid fa-chevron-right text-[10px] text-zinc-400"></i>
                 </button>
                 <button type="button" id="color-following-btn"
-                    class="w-full py-3 px-4 bg-zinc-50 hover:bg-zinc-100 text-zinc-800 border border-zinc-200/80 rounded-xl text-xs font-semibold transition text-left flex items-center justify-between">
+                    class="w-full py-3 px-4 bg-zinc-50 hover:bg-zinc-100 dark:bg-zinc-800/80 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border border-zinc-200/80 dark:border-zinc-700/80 rounded-xl text-xs font-semibold transition text-left flex items-center justify-between">
                     <span>This and following days</span>
                     <i class="fa-solid fa-chevron-right text-[10px] text-zinc-400"></i>
                 </button>
                 <button type="button" id="color-all-btn"
-                    class="w-full py-3 px-4 bg-zinc-950 hover:bg-zinc-800 text-white rounded-xl text-xs font-semibold transition text-left flex items-center justify-between shadow-sm">
+                    class="w-full py-3 px-4 bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 rounded-xl text-xs font-semibold transition text-left flex items-center justify-between shadow-sm">
                     <span>All of them</span>
-                    <i class="fa-solid fa-chevron-right text-[10px] text-zinc-400"></i>
+                    <i class="fa-solid fa-chevron-right text-[10px] text-zinc-400 dark:text-zinc-500"></i>
                 </button>
             </div>
 
             <button type="button" id="cancel-color-modal-btn"
-                class="mt-4 py-2 px-4 text-xs font-semibold text-zinc-400 hover:text-zinc-700 transition">
+                class="mt-4 py-2 px-4 text-xs font-semibold text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition">
                 Cancel
             </button>
         </div>
@@ -1053,25 +1108,25 @@
 
     <!-- Recurring Delete Prompt Modal -->
     <div id="delete-recurring-modal"
-        class="hidden no-print fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        class="hidden no-print fixed inset-0 bg-zinc-950/40 dark:bg-black/70 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div
-            class="bg-white rounded-t-3xl sm:rounded-3xl shadow-float border border-zinc-200 w-full max-w-sm overflow-hidden p-6 text-center">
+            class="bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-3xl shadow-float border border-zinc-200 dark:border-zinc-800 w-full max-w-sm overflow-hidden p-6 text-center">
             <div
-                class="w-12 h-12 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-4 text-xl">
+                class="w-12 h-12 bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 rounded-2xl flex items-center justify-center mx-auto mb-4 text-xl">
                 <i class="fa-solid fa-trash-can"></i>
             </div>
-            <h3 class="font-semibold text-zinc-950 text-base mb-1.5">Delete Repeating Event</h3>
-            <p class="text-xs text-zinc-500 mb-5">This event belongs to a recurring series. Choose which occurrences to
+            <h3 class="font-semibold text-zinc-950 dark:text-white text-base mb-1.5">Delete Repeating Event</h3>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-5">This event belongs to a recurring series. Choose which occurrences to
                 remove:</p>
 
             <div class="space-y-2">
                 <button id="delete-single-btn"
-                    class="w-full py-3 px-4 bg-zinc-50 hover:bg-zinc-100 text-zinc-800 border border-zinc-200/80 rounded-xl text-xs font-semibold transition text-left flex items-center justify-between">
+                    class="w-full py-3 px-4 bg-zinc-50 hover:bg-zinc-100 dark:bg-zinc-800/80 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border border-zinc-200/80 dark:border-zinc-700/80 rounded-xl text-xs font-semibold transition text-left flex items-center justify-between">
                     <span>Only this event</span>
                     <i class="fa-solid fa-chevron-right text-[10px] text-zinc-400"></i>
                 </button>
                 <button id="delete-following-btn"
-                    class="w-full py-3 px-4 bg-zinc-50 hover:bg-zinc-100 text-zinc-800 border border-zinc-200/80 rounded-xl text-xs font-semibold transition text-left flex items-center justify-between">
+                    class="w-full py-3 px-4 bg-zinc-50 hover:bg-zinc-100 dark:bg-zinc-800/80 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border border-zinc-200/80 dark:border-zinc-700/80 rounded-xl text-xs font-semibold transition text-left flex items-center justify-between">
                     <span>This and following events</span>
                     <i class="fa-solid fa-chevron-right text-[10px] text-zinc-400"></i>
                 </button>
@@ -1083,41 +1138,68 @@
             </div>
 
             <button id="cancel-delete-modal-btn"
-                class="mt-4 py-2 px-4 text-xs font-semibold text-zinc-400 hover:text-zinc-700 transition">
+                class="mt-4 py-2 px-4 text-xs font-semibold text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition">
                 Cancel
             </button>
         </div>
     </div>
 
-    <!-- Unified Settings Modal (AI Voice, API Key & Backup) -->
+    <!-- Unified Settings Modal (Appearance, AI Voice, API Key & Backup) -->
     <div id="settings-modal"
-        class="hidden no-print fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        class="hidden no-print fixed inset-0 bg-zinc-950/40 dark:bg-black/70 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div
-            class="bg-white rounded-t-3xl sm:rounded-3xl shadow-float border border-zinc-200 w-full max-w-md max-h-[92vh] overflow-y-auto p-6">
-            <div class="flex items-center justify-between pb-4 border-b border-zinc-100">
+            class="bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-3xl shadow-float border border-zinc-200 dark:border-zinc-800 w-full max-w-md max-h-[92vh] overflow-y-auto p-6">
+            <div class="flex items-center justify-between pb-4 border-b border-zinc-100 dark:border-zinc-800">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-zinc-100 text-zinc-800 flex items-center justify-center">
+                    <div class="w-9 h-9 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 flex items-center justify-center">
                         <i class="fa-solid fa-gear"></i>
                     </div>
-                    <h3 class="font-semibold text-zinc-950 text-[15px] tracking-tight">Planner Settings</h3>
+                    <h3 class="font-semibold text-zinc-950 dark:text-white text-[15px] tracking-tight">Planner Settings</h3>
                 </div>
                 <button type="button" id="close-settings-modal-btn"
-                    class="text-zinc-400 hover:text-zinc-800 rounded-xl hover:bg-zinc-100 transition w-8 h-8 flex items-center justify-center">
+                    class="text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 transition w-8 h-8 flex items-center justify-center">
                     <i class="fa-solid fa-xmark text-sm"></i>
                 </button>
             </div>
 
             <form id="settings-form" class="mt-5 space-y-5">
-                <!-- 1. AI Voice Selection & Live Preview -->
+                <!-- 0. Appearance / Theme Mode -->
                 <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+                            Appearance
+                        </span>
+                        <span id="theme-status-label" class="text-[11px] font-medium text-zinc-400 dark:text-zinc-500">Auto (System)</span>
+                    </div>
+                    <div class="grid grid-cols-3 bg-zinc-100 dark:bg-zinc-950 p-1 rounded-xl border border-zinc-200/80 dark:border-zinc-800" role="group" aria-label="Theme mode">
+                        <button type="button" data-theme-option="auto"
+                            class="theme-option-btn py-2 px-2.5 rounded-lg text-xs font-semibold transition inline-flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-circle-half-stroke text-[11px]"></i>
+                            <span>Auto</span>
+                        </button>
+                        <button type="button" data-theme-option="light"
+                            class="theme-option-btn py-2 px-2.5 rounded-lg text-xs font-semibold transition inline-flex items-center justify-center gap-1.5">
+                            <i class="fa-regular fa-sun text-[11px]"></i>
+                            <span>Light</span>
+                        </button>
+                        <button type="button" data-theme-option="dark"
+                            class="theme-option-btn py-2 px-2.5 rounded-lg text-xs font-semibold transition inline-flex items-center justify-center gap-1.5">
+                            <i class="fa-regular fa-moon text-[11px]"></i>
+                            <span>Dark</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 1. AI Voice Selection & Live Preview -->
+                <div class="pt-4 border-t border-zinc-100 dark:border-zinc-800 space-y-2">
                     <label for="ai-voice-select"
-                        class="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+                        class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
                         AI Assistant Voice
                     </label>
                     <div class="flex items-center gap-2">
                         <div class="relative flex-1 min-w-0">
                             <select id="ai-voice-select"
-                                class="w-full appearance-none pl-3.5 pr-9 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-zinc-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-950 transition cursor-pointer">
+                                class="w-full appearance-none pl-3.5 pr-9 py-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-zinc-100 text-sm focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 dark:focus:ring-white/15 focus:border-zinc-950 dark:focus:border-zinc-500 transition cursor-pointer">
                                 <option value="Aoede">Aoede — Warm & Conversational</option>
                                 <option value="Kore">Kore — Firm & Articulate</option>
                                 <option value="Leda">Leda — Youthful & Bright</option>
@@ -1131,7 +1213,7 @@
                                 class="fa-solid fa-chevron-down text-xs text-zinc-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"></i>
                         </div>
                         <button type="button" id="preview-ai-voice-btn"
-                            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-zinc-100 hover:bg-zinc-200/80 text-zinc-800 border border-zinc-200 rounded-xl text-xs font-semibold transition flex-shrink-0"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-zinc-100 hover:bg-zinc-200/80 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs font-semibold transition flex-shrink-0"
                             title="Listen to selected voice">
                             <i id="preview-ai-voice-icon" class="fa-solid fa-volume-high text-xs"></i>
                             <span id="preview-ai-voice-label">Preview</span>
@@ -1140,38 +1222,38 @@
                 </div>
 
                 <!-- 2. Gemini API Key -->
-                <div class="pt-4 border-t border-zinc-100 space-y-2">
+                <div class="pt-4 border-t border-zinc-100 dark:border-zinc-800 space-y-2">
                     <div class="flex items-center justify-between">
                         <label for="ai-api-key-input"
-                            class="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+                            class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
                             Gemini API Key
                         </label>
                         <button type="button" id="clear-ai-key-btn"
-                            class="text-[11px] font-semibold text-rose-600 hover:text-rose-700">
+                            class="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300">
                             Remove Key
                         </button>
                     </div>
                     <input type="password" id="ai-api-key-input" placeholder="API key"
-                        class="w-full px-3.5 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-zinc-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-950 transition">
-                    <p class="text-[11px] text-zinc-500 leading-relaxed">
+                        class="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-zinc-100 text-sm focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 dark:focus:ring-white/15 focus:border-zinc-950 dark:focus:border-zinc-500 transition">
+                    <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
                         Saved locally in your browser (and synced if Firebase is configured).
                     </p>
                 </div>
 
                 <!-- 3. JSON Backup & Restore -->
-                <div class="pt-4 border-t border-zinc-100 space-y-2.5">
-                    <span class="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+                <div class="pt-4 border-t border-zinc-100 dark:border-zinc-800 space-y-2.5">
+                    <span class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
                         Schedule &amp; Notes Backup
                     </span>
                     <div class="grid grid-cols-2 gap-2.5">
                         <button type="button" id="save-backup-btn"
-                            class="inline-flex items-center justify-center gap-2 bg-zinc-50 hover:bg-zinc-100 text-zinc-700 font-semibold px-3.5 py-2.5 rounded-xl border border-zinc-200 text-xs transition">
-                            <i class="fa-solid fa-download text-xs text-zinc-500"></i>
+                            class="inline-flex items-center justify-center gap-2 bg-zinc-50 hover:bg-zinc-100 dark:bg-zinc-950 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 font-semibold px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs transition">
+                            <i class="fa-solid fa-download text-xs text-zinc-500 dark:text-zinc-400"></i>
                             <span>Export JSON</span>
                         </button>
                         <label for="restore-file-input" id="restore-backup-btn"
-                            class="cursor-pointer inline-flex items-center justify-center gap-2 bg-zinc-50 hover:bg-zinc-100 text-zinc-700 font-semibold px-3.5 py-2.5 rounded-xl border border-zinc-200 text-xs transition relative overflow-hidden">
-                            <i class="fa-solid fa-upload text-xs text-zinc-500"></i>
+                            class="cursor-pointer inline-flex items-center justify-center gap-2 bg-zinc-50 hover:bg-zinc-100 dark:bg-zinc-950 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 font-semibold px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs transition relative overflow-hidden">
+                            <i class="fa-solid fa-upload text-xs text-zinc-500 dark:text-zinc-400"></i>
                             <span>Import JSON</span>
                             <input type="file" id="restore-file-input" accept=".json,application/json,text/plain"
                                 class="sr-only">
@@ -1180,28 +1262,28 @@
                 </div>
 
                 <!-- 4. Install App (PWA) -->
-                <div id="pwa-install-section" class="pt-4 border-t border-zinc-100 space-y-2">
-                    <span class="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+                <div id="pwa-install-section" class="pt-4 border-t border-zinc-100 dark:border-zinc-800 space-y-2">
+                    <span class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
                         Install App
                     </span>
                     <button type="button" id="pwa-install-btn"
-                        class="w-full inline-flex items-center justify-center gap-2 bg-zinc-950 hover:bg-zinc-800 text-white font-semibold px-3.5 py-2.5 rounded-xl text-xs transition shadow-2xs">
+                        class="w-full inline-flex items-center justify-center gap-2 bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 font-semibold px-3.5 py-2.5 rounded-xl text-xs transition shadow-2xs">
                         <i class="fa-solid fa-mobile-screen-button text-xs"></i>
                         <span id="pwa-install-btn-label">Install UGG Planner App</span>
                     </button>
-                    <p id="pwa-install-hint" class="text-[11px] text-zinc-500 leading-relaxed">
+                    <p id="pwa-install-hint" class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
                         Install on your home screen or desktop for quick full-screen access.
                     </p>
                 </div>
 
                 <!-- Modal Footer -->
-                <div class="flex items-center justify-end gap-2 pt-4 border-t border-zinc-100">
+                <div class="flex items-center justify-end gap-2 pt-4 border-t border-zinc-100 dark:border-zinc-800">
                     <button type="button" id="cancel-settings-btn"
-                        class="px-4 py-2.5 border border-zinc-200 text-zinc-600 rounded-xl text-xs font-semibold hover:bg-zinc-50 transition">
+                        class="px-4 py-2.5 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl text-xs font-semibold hover:bg-zinc-50 dark:hover:bg-zinc-800 transition">
                         Cancel
                     </button>
                     <button type="submit"
-                        class="px-5 py-2.5 bg-zinc-950 hover:bg-zinc-800 text-white rounded-xl text-xs font-semibold transition">
+                        class="px-5 py-2.5 bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 rounded-xl text-xs font-semibold transition">
                         Save Settings
                     </button>
                 </div>
@@ -1236,6 +1318,7 @@
         const NOTE_TAGS_STORAGE_KEY = "ugg_knightsbridge_note_tags_v1";
         const AI_KEY_STORAGE_KEY = "ugg_knightsbridge_gemini_key_v1";
         const AI_VOICE_STORAGE_KEY = "ugg_knightsbridge_gemini_voice_v1";
+        const THEME_STORAGE_KEY = "ugg_knightsbridge_theme_v1";
 
         // Safe browser storage wrapper (prevents SecurityError in sandboxed frames)
         const memoryFallbackStorage = new Map();
@@ -1261,6 +1344,71 @@
             }
         };
 
+        // =========================================================================
+        // AUTOMATIC SYSTEM DARK MODE & THEME OVERRIDE ENGINE
+        // =========================================================================
+        const systemDarkMediaQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+        let currentThemePreference = safeStorage.getItem(THEME_STORAGE_KEY) || "auto";
+        if (!["auto", "light", "dark"].includes(currentThemePreference)) {
+            currentThemePreference = "auto";
+        }
+
+        function isDarkThemeActive() {
+            if (currentThemePreference === "dark") return true;
+            if (currentThemePreference === "light") return false;
+            return Boolean(systemDarkMediaQuery && systemDarkMediaQuery.matches);
+        }
+
+        function applyThemePreference(mode, persist = true) {
+            currentThemePreference = ["auto", "light", "dark"].includes(mode) ? mode : "auto";
+            if (persist) {
+                safeStorage.setItem(THEME_STORAGE_KEY, currentThemePreference);
+            }
+
+            const dark = isDarkThemeActive();
+            document.documentElement.classList.toggle("dark", dark);
+
+            const metaTheme = document.getElementById("meta-theme-color");
+            if (metaTheme) {
+                metaTheme.setAttribute("content", dark ? "#09090b" : "#F4F5F7");
+            }
+
+            syncThemeSettingsButtons();
+        }
+
+        function syncThemeSettingsButtons() {
+            const label = document.getElementById("theme-status-label");
+            if (label) {
+                const sysMode = systemDarkMediaQuery?.matches ? "Dark" : "Light";
+                label.textContent = currentThemePreference === "auto"
+                    ? `Auto (${sysMode})`
+                    : currentThemePreference === "dark"
+                        ? "Always Dark"
+                        : "Always Light";
+            }
+
+            document.querySelectorAll(".theme-option-btn").forEach((btn) => {
+                const opt = btn.getAttribute("data-theme-option");
+                const isSelected = opt === currentThemePreference;
+                btn.className = isSelected
+                    ? "theme-option-btn py-2 px-2.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-800 text-zinc-950 dark:text-white shadow-2xs transition inline-flex items-center justify-center gap-1.5"
+                    : "theme-option-btn py-2 px-2.5 rounded-lg text-xs font-semibold text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition inline-flex items-center justify-center gap-1.5";
+            });
+        }
+
+        if (systemDarkMediaQuery) {
+            const onSystemThemeChange = () => {
+                if (currentThemePreference === "auto") {
+                    applyThemePreference("auto", false);
+                }
+            };
+            if (typeof systemDarkMediaQuery.addEventListener === "function") {
+                systemDarkMediaQuery.addEventListener("change", onSystemThemeChange);
+            } else if (typeof systemDarkMediaQuery.addListener === "function") {
+                systemDarkMediaQuery.addListener(onSystemThemeChange);
+            }
+        }
+
         const VALID_VOICES = ["Aoede", "Kore", "Leda", "Zephyr", "Puck", "Charon", "Fenrir", "Orus"];
         const MONTHS = [
             "January", "February", "March", "April", "May", "June",
@@ -1280,7 +1428,7 @@
             purple: { name: "Purple", swatch: "bg-purple-600", pill: "bg-purple-600 text-white border-purple-700 hover:bg-purple-700", dot: "bg-purple-600" },
             pink: { name: "Pink", swatch: "bg-pink-500", pill: "bg-pink-500 text-white border-pink-600 hover:bg-pink-600", dot: "bg-pink-500" },
             cyan: { name: "Cyan", swatch: "bg-cyan-600", pill: "bg-cyan-600 text-white border-cyan-700 hover:bg-cyan-600", dot: "bg-cyan-600" },
-            black: { name: "Black", swatch: "bg-zinc-900", pill: "bg-zinc-900 text-white border-zinc-950 hover:bg-zinc-800", dot: "bg-zinc-900" }
+            black: { name: "Black", swatch: "bg-zinc-900 dark:bg-zinc-700", pill: "bg-zinc-900 dark:bg-zinc-800 text-white border-zinc-950 dark:border-zinc-700 hover:bg-zinc-800 dark:hover:bg-zinc-700", dot: "bg-zinc-900 dark:bg-zinc-400" }
         };
 
         const DEFAULT_NOTE_TAGS = [
@@ -1292,22 +1440,22 @@
         ];
 
         const TAG_BADGE_STYLES = {
-            zinc: { name: "Slate", badge: "bg-zinc-100 text-zinc-700 border-zinc-200/80", swatch: "bg-zinc-400" },
-            blue: { name: "Blue", badge: "bg-blue-50 text-blue-700 border-blue-200/80", swatch: "bg-blue-500" },
-            purple: { name: "Purple", badge: "bg-purple-50 text-purple-700 border-purple-200/80", swatch: "bg-purple-500" },
-            emerald: { name: "Green", badge: "bg-emerald-50 text-emerald-700 border-emerald-200/80", swatch: "bg-emerald-500" },
-            amber: { name: "Amber", badge: "bg-amber-50 text-amber-800 border-amber-200/80", swatch: "bg-amber-500" },
-            rose: { name: "Rose", badge: "bg-rose-50 text-rose-700 border-rose-200/80", swatch: "bg-rose-500" },
-            cyan: { name: "Cyan", badge: "bg-cyan-50 text-cyan-700 border-cyan-200/80", swatch: "bg-cyan-500" }
+            zinc: { name: "Slate", badge: "bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-zinc-200/80 dark:border-zinc-700", swatch: "bg-zinc-400" },
+            blue: { name: "Blue", badge: "bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200/80 dark:border-blue-800/70", swatch: "bg-blue-500" },
+            purple: { name: "Purple", badge: "bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border-purple-200/80 dark:border-purple-800/70", swatch: "bg-purple-500" },
+            emerald: { name: "Green", badge: "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/70", swatch: "bg-emerald-500" },
+            amber: { name: "Amber", badge: "bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/70", swatch: "bg-amber-500" },
+            rose: { name: "Rose", badge: "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200/80 dark:border-rose-800/70", swatch: "bg-rose-500" },
+            cyan: { name: "Cyan", badge: "bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 border-cyan-200/80 dark:border-cyan-800/70", swatch: "bg-cyan-500" }
         };
 
         const NOTE_TINTS = {
-            default: { name: "White", card: "bg-zinc-50/75 hover:bg-white border-zinc-200/85", swatch: "bg-white border border-zinc-300" },
-            blue: { name: "Sky", card: "bg-blue-50/55 hover:bg-blue-50/80 border-blue-200/80", swatch: "bg-blue-200" },
-            amber: { name: "Sand", card: "bg-amber-50/65 hover:bg-amber-50/90 border-amber-200/80", swatch: "bg-amber-200" },
-            emerald: { name: "Sage", card: "bg-emerald-50/55 hover:bg-emerald-50/80 border-emerald-200/80", swatch: "bg-emerald-200" },
-            purple: { name: "Lavender", card: "bg-purple-50/55 hover:bg-purple-50/80 border-purple-200/80", swatch: "bg-purple-200" },
-            rose: { name: "Blush", card: "bg-rose-50/55 hover:bg-rose-50/80 border-rose-200/80", swatch: "bg-rose-200" }
+            default: { name: "Default", card: "bg-zinc-50/75 hover:bg-white dark:bg-zinc-950/60 dark:hover:bg-zinc-800/70 border-zinc-200/85 dark:border-zinc-800", swatch: "bg-white dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-600" },
+            blue: { name: "Sky", card: "bg-blue-50/55 hover:bg-blue-50/80 dark:bg-blue-950/35 dark:hover:bg-blue-950/55 border-blue-200/80 dark:border-blue-900/60", swatch: "bg-blue-200 dark:bg-blue-800" },
+            amber: { name: "Sand", card: "bg-amber-50/65 hover:bg-amber-50/90 dark:bg-amber-950/35 dark:hover:bg-amber-950/55 border-amber-200/80 dark:border-amber-900/60", swatch: "bg-amber-200 dark:bg-amber-800" },
+            emerald: { name: "Sage", card: "bg-emerald-50/55 hover:bg-emerald-50/80 dark:bg-emerald-950/35 dark:hover:bg-emerald-950/55 border-emerald-200/80 dark:border-emerald-900/60", swatch: "bg-emerald-200 dark:bg-emerald-800" },
+            purple: { name: "Lavender", card: "bg-purple-50/55 hover:bg-purple-50/80 dark:bg-purple-950/35 dark:hover:bg-purple-950/55 border-purple-200/80 dark:border-purple-900/60", swatch: "bg-purple-200 dark:bg-purple-800" },
+            rose: { name: "Blush", card: "bg-rose-50/55 hover:bg-rose-50/80 dark:bg-rose-950/35 dark:hover:bg-rose-950/55 border-rose-200/80 dark:border-rose-900/60", swatch: "bg-rose-200 dark:bg-rose-800" }
         };
 
         const $ = (id) => document.getElementById(id);
@@ -1366,14 +1514,14 @@
 
             if (calTabBtn && notesTabBtn) {
                 if (isNotes) {
-                    calTabBtn.className = "px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 hover:text-zinc-950 transition inline-flex items-center justify-center gap-1.5";
+                    calTabBtn.className = "px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition inline-flex items-center justify-center gap-1.5";
                     calTabBtn.setAttribute("aria-selected", "false");
-                    notesTabBtn.className = "px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold bg-white text-zinc-950 shadow-2xs transition inline-flex items-center justify-center gap-1.5";
+                    notesTabBtn.className = "px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-950 text-zinc-950 dark:text-white shadow-2xs transition inline-flex items-center justify-center gap-1.5";
                     notesTabBtn.setAttribute("aria-selected", "true");
                 } else {
-                    calTabBtn.className = "px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold bg-white text-zinc-950 shadow-2xs transition inline-flex items-center justify-center gap-1.5";
+                    calTabBtn.className = "px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-950 text-zinc-950 dark:text-white shadow-2xs transition inline-flex items-center justify-center gap-1.5";
                     calTabBtn.setAttribute("aria-selected", "true");
-                    notesTabBtn.className = "px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 hover:text-zinc-950 transition inline-flex items-center justify-center gap-1.5";
+                    notesTabBtn.className = "px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition inline-flex items-center justify-center gap-1.5";
                     notesTabBtn.setAttribute("aria-selected", "false");
                 }
             }
@@ -1861,21 +2009,21 @@
                 const uncheckedMatch = line.match(/^\s*-\s*\[\s\]\s*(.*)$/);
                 if (uncheckedMatch) {
                     return `<label class="flex items-start gap-2 py-0.5 cursor-pointer group/chk" data-note-chk="${note.id}" data-line-idx="${idx}">
-                        <input type="checkbox" class="mt-0.5 rounded border-zinc-300 text-zinc-950 focus:ring-0 cursor-pointer">
-                        <span class="text-xs text-zinc-700 leading-snug">${escapeHtml(uncheckedMatch[1])}</span>
+                        <input type="checkbox" class="mt-0.5 rounded border-zinc-300 dark:border-zinc-600 text-zinc-950 dark:text-white focus:ring-0 cursor-pointer">
+                        <span class="text-xs text-zinc-700 dark:text-zinc-200 leading-snug">${escapeHtml(uncheckedMatch[1])}</span>
                     </label>`;
                 }
                 const checkedMatch = line.match(/^\s*-\s*\[[xX]\]\s*(.*)$/);
                 if (checkedMatch) {
                     return `<label class="flex items-start gap-2 py-0.5 cursor-pointer group/chk" data-note-chk="${note.id}" data-line-idx="${idx}">
-                        <input type="checkbox" checked class="mt-0.5 rounded border-zinc-300 text-zinc-950 focus:ring-0 cursor-pointer">
-                        <span class="text-xs text-zinc-400 line-through leading-snug">${escapeHtml(checkedMatch[1])}</span>
+                        <input type="checkbox" checked class="mt-0.5 rounded border-zinc-300 dark:border-zinc-600 text-zinc-950 dark:text-white focus:ring-0 cursor-pointer">
+                        <span class="text-xs text-zinc-400 dark:text-zinc-500 line-through leading-snug">${escapeHtml(checkedMatch[1])}</span>
                     </label>`;
                 }
                 if (!line.trim()) {
                     return `<div class="h-2"></div>`;
                 }
-                return `<p class="text-xs text-zinc-600 leading-relaxed whitespace-pre-wrap">${escapeHtml(line)}</p>`;
+                return `<p class="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed whitespace-pre-wrap">${escapeHtml(line)}</p>`;
             }).join("");
         }
 
@@ -1896,20 +2044,20 @@
             if (pinnedList) {
                 const pinnedItems = sorted.filter((n) => n.pinned);
                 if (pinnedItems.length === 0) {
-                    pinnedList.innerHTML = `<p class="text-xs text-zinc-400 py-3 text-center bg-zinc-50/70 rounded-2xl border border-dashed border-zinc-200/80">Pin important notes to keep them here.</p>`;
+                    pinnedList.innerHTML = `<p class="text-xs text-zinc-400 dark:text-zinc-500 py-3 text-center bg-zinc-50/70 dark:bg-zinc-950/60 rounded-2xl border border-dashed border-zinc-200/80 dark:border-zinc-800">Pin important notes to keep them here.</p>`;
                 } else {
                     pinnedList.innerHTML = "";
                     pinnedItems.forEach((note) => {
                         const catMeta = getTagMeta(note.category);
                         const item = document.createElement("div");
-                        item.className = "p-2.5 rounded-2xl bg-zinc-50/90 hover:bg-zinc-100/80 border border-zinc-200/70 transition cursor-pointer";
+                        item.className = "p-2.5 rounded-2xl bg-zinc-50/90 hover:bg-zinc-100/80 dark:bg-zinc-950/70 dark:hover:bg-zinc-800/80 border border-zinc-200/70 dark:border-zinc-800 transition cursor-pointer";
                         item.addEventListener("click", () => openEditNoteModal(note.id));
                         item.innerHTML = `
                             <div class="flex items-center justify-between gap-2 mb-1">
-                                <p class="text-xs font-semibold text-zinc-900 truncate">${escapeHtml(note.title)}</p>
+                                <p class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">${escapeHtml(note.title)}</p>
                                 <span class="px-1.5 py-0.5 rounded-md border text-[9.5px] font-semibold flex-shrink-0 ${catMeta.badge}">${escapeHtml(catMeta.label)}</span>
                             </div>
-                            <p class="text-[11px] text-zinc-500 line-clamp-2">${escapeHtml(note.content || "No additional details")}</p>
+                            <p class="text-[11px] text-zinc-500 dark:text-zinc-400 line-clamp-2">${escapeHtml(note.content || "No additional details")}</p>
                         `;
                         pinnedList.appendChild(item);
                     });
@@ -1931,12 +2079,12 @@
             if (filtered.length === 0) {
                 grid.className = "block";
                 grid.innerHTML = `
-                    <div class="py-12 px-4 text-center bg-zinc-50/70 rounded-2xl border border-dashed border-zinc-200">
-                        <div class="w-10 h-10 rounded-2xl bg-white border border-zinc-200/80 text-zinc-400 flex items-center justify-center mx-auto mb-3">
+                    <div class="py-12 px-4 text-center bg-zinc-50/70 dark:bg-zinc-950/60 rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-800">
+                        <div class="w-10 h-10 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 text-zinc-400 dark:text-zinc-500 flex items-center justify-center mx-auto mb-3">
                             <i class="fa-regular fa-note-sticky text-base"></i>
                         </div>
-                        <p class="text-xs font-semibold text-zinc-800">${notes.length === 0 ? "No notes yet" : "No matching notes"}</p>
-                        <p class="text-[11px] text-zinc-500 mt-1 max-w-xs mx-auto">
+                        <p class="text-xs font-semibold text-zinc-800 dark:text-zinc-200">${notes.length === 0 ? "No notes yet" : "No matching notes"}</p>
+                        <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 max-w-xs mx-auto">
                             ${notes.length === 0
                                 ? "Use the scratchpad above, click Add Note, or tell the AI Assistant to take a note for you."
                                 : "Try clearing your search or switching tag filters."}
@@ -1954,7 +2102,7 @@
                 const catMeta = getTagMeta(note.category);
                 const chkStats = getChecklistStats(note.content);
                 const progressPill = chkStats.total > 0
-                    ? `<span class="px-2 py-0.5 rounded-md border text-[10px] font-semibold inline-flex items-center gap-1 ${chkStats.done === chkStats.total ? "bg-emerald-50 text-emerald-700 border-emerald-200/80" : "bg-white/80 text-zinc-600 border-zinc-200/80"}">
+                    ? `<span class="px-2 py-0.5 rounded-md border text-[10px] font-semibold inline-flex items-center gap-1 ${chkStats.done === chkStats.total ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/70" : "bg-white/80 dark:bg-zinc-900/80 text-zinc-600 dark:text-zinc-300 border-zinc-200/80 dark:border-zinc-700"}">
                         <i class="fa-regular fa-square-check text-[9.5px]"></i>
                         <span>${chkStats.done}/${chkStats.total}</span>
                        </span>`
@@ -1972,17 +2120,17 @@
                                 ${progressPill}
                             </div>
                             <button type="button" data-pin-toggle="${note.id}"
-                                class="w-7 h-7 -mr-1 -mt-1 rounded-lg flex items-center justify-center transition ${note.pinned ? "text-zinc-950 bg-black/5" : "text-zinc-300 opacity-0 group-hover:opacity-100 hover:text-zinc-700 hover:bg-black/5"}"
+                                class="w-7 h-7 -mr-1 -mt-1 rounded-lg flex items-center justify-center transition ${note.pinned ? "text-zinc-950 dark:text-white bg-black/5 dark:bg-white/10" : "text-zinc-300 dark:text-zinc-600 opacity-0 group-hover:opacity-100 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-black/5 dark:hover:bg-white/10"}"
                                 title="${note.pinned ? "Unpin note" : "Pin note"}">
                                 <i class="fa-solid fa-thumbtack text-[11px]"></i>
                             </button>
                         </div>
-                        <h3 class="text-sm font-bold text-zinc-950 leading-snug break-words">${escapeHtml(note.title)}</h3>
+                        <h3 class="text-sm font-bold text-zinc-950 dark:text-white leading-snug break-words">${escapeHtml(note.title)}</h3>
                         <div class="space-y-0.5 break-words">${renderFormattedNoteBody(note)}</div>
                     </div>
-                    <div class="pt-2.5 border-t border-black/5 flex items-center justify-between text-[10.5px] text-zinc-400">
+                    <div class="pt-2.5 border-t border-black/5 dark:border-white/5 flex items-center justify-between text-[10.5px] text-zinc-400 dark:text-zinc-500">
                         <span>Updated ${formatRelativeTimestamp(note.updatedAt)}</span>
-                        <span class="opacity-0 group-hover:opacity-100 text-zinc-600 font-medium transition">Edit</span>
+                        <span class="opacity-0 group-hover:opacity-100 text-zinc-600 dark:text-zinc-300 font-medium transition">Edit</span>
                     </div>
                 `;
 
@@ -2023,8 +2171,8 @@
                 const allBtn = document.createElement("button");
                 allBtn.type = "button";
                 allBtn.className = activeNoteCategoryFilter === "all"
-                    ? "px-3 py-1 rounded-full text-xs font-semibold bg-zinc-950 text-white transition flex-shrink-0"
-                    : "px-3 py-1 rounded-full text-xs font-medium text-zinc-600 hover:bg-zinc-200/70 transition flex-shrink-0";
+                    ? "px-3 py-1 rounded-full text-xs font-semibold bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 transition flex-shrink-0"
+                    : "px-3 py-1 rounded-full text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition flex-shrink-0";
                 allBtn.textContent = "All";
                 allBtn.addEventListener("click", () => {
                     activeNoteCategoryFilter = "all";
@@ -2037,8 +2185,8 @@
                     btn.type = "button";
                     const isActive = activeNoteCategoryFilter === tag.id;
                     btn.className = isActive
-                        ? "px-3 py-1 rounded-full text-xs font-semibold bg-zinc-950 text-white transition flex-shrink-0"
-                        : "px-3 py-1 rounded-full text-xs font-medium text-zinc-600 hover:bg-zinc-200/70 transition flex-shrink-0";
+                        ? "px-3 py-1 rounded-full text-xs font-semibold bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 transition flex-shrink-0"
+                        : "px-3 py-1 rounded-full text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition flex-shrink-0";
                     btn.textContent = tag.label;
                     btn.addEventListener("click", () => {
                         activeNoteCategoryFilter = tag.id;
@@ -2070,7 +2218,7 @@
                     const btn = document.createElement("button");
                     btn.type = "button";
                     const isSel = key === selectedNewTagStyle;
-                    btn.className = `w-5 h-5 rounded-full ${meta.swatch} transition ${isSel ? "ring-2 ring-offset-1 ring-zinc-950 scale-110" : "opacity-75 hover:opacity-100"}`;
+                    btn.className = `w-5 h-5 rounded-full ${meta.swatch} transition ${isSel ? "ring-2 ring-offset-1 dark:ring-offset-zinc-950 ring-zinc-950 dark:ring-white scale-110" : "opacity-75 hover:opacity-100"}`;
                     btn.title = meta.name;
                     btn.addEventListener("click", () => {
                         selectedNewTagStyle = key;
@@ -2091,7 +2239,7 @@
                     if (!tag.builtIn) {
                         const delBtn = document.createElement("button");
                         delBtn.type = "button";
-                        delBtn.className = "hover:text-rose-600 transition leading-none";
+                        delBtn.className = "hover:text-rose-600 dark:hover:text-rose-400 transition leading-none";
                         delBtn.title = `Delete ${tag.label}`;
                         delBtn.innerHTML = `<i class="fa-solid fa-xmark text-[10px]"></i>`;
                         delBtn.addEventListener("click", () => deleteNoteTag(tag.id));
@@ -2146,11 +2294,11 @@
 
             if (noteBtn && chkBtn) {
                 noteBtn.className = !isChecklist
-                    ? "px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-zinc-950 shadow-2xs transition inline-flex items-center gap-1.5"
-                    : "px-2.5 py-1 rounded-md text-[11px] font-semibold text-zinc-600 hover:text-zinc-950 transition inline-flex items-center gap-1.5";
+                    ? "px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white dark:bg-zinc-950 text-zinc-950 dark:text-white shadow-2xs transition inline-flex items-center gap-1.5"
+                    : "px-2.5 py-1 rounded-md text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition inline-flex items-center gap-1.5";
                 chkBtn.className = isChecklist
-                    ? "px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-zinc-950 shadow-2xs transition inline-flex items-center gap-1.5"
-                    : "px-2.5 py-1 rounded-md text-[11px] font-semibold text-zinc-600 hover:text-zinc-950 transition inline-flex items-center gap-1.5";
+                    ? "px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white dark:bg-zinc-950 text-zinc-950 dark:text-white shadow-2xs transition inline-flex items-center gap-1.5"
+                    : "px-2.5 py-1 rounded-md text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition inline-flex items-center gap-1.5";
             }
 
             if (titleInput) {
@@ -2181,11 +2329,11 @@
 
             if (noteBtn && chkBtn) {
                 noteBtn.className = !isChecklist
-                    ? "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-zinc-950 shadow-2xs transition inline-flex items-center justify-center gap-1.5"
-                    : "px-3.5 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 hover:text-zinc-950 transition inline-flex items-center justify-center gap-1.5";
+                    ? "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-950 text-zinc-950 dark:text-white shadow-2xs transition inline-flex items-center justify-center gap-1.5"
+                    : "px-3.5 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition inline-flex items-center justify-center gap-1.5";
                 chkBtn.className = isChecklist
-                    ? "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-zinc-950 shadow-2xs transition inline-flex items-center justify-center gap-1.5"
-                    : "px-3.5 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 hover:text-zinc-950 transition inline-flex items-center justify-center gap-1.5";
+                    ? "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-950 text-zinc-950 dark:text-white shadow-2xs transition inline-flex items-center justify-center gap-1.5"
+                    : "px-3.5 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition inline-flex items-center justify-center gap-1.5";
             }
 
             if (syncFromOther && prevType !== nextType) {
@@ -2229,12 +2377,12 @@
             container.innerHTML = "";
             modalChecklistDraft.forEach((item, idx) => {
                 const row = document.createElement("div");
-                row.className = "flex items-center gap-2 bg-zinc-50 border border-zinc-200/90 rounded-xl px-2.5 py-1.5";
+                row.className = "flex items-center gap-2 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200/90 dark:border-zinc-800 rounded-xl px-2.5 py-1.5";
 
                 const chk = document.createElement("input");
                 chk.type = "checkbox";
                 chk.checked = Boolean(item.checked);
-                chk.className = "rounded border-zinc-300 text-zinc-950 focus:ring-0 cursor-pointer flex-shrink-0";
+                chk.className = "rounded border-zinc-300 dark:border-zinc-600 text-zinc-950 dark:text-white focus:ring-0 cursor-pointer flex-shrink-0";
                 chk.addEventListener("change", () => {
                     modalChecklistDraft[idx].checked = chk.checked;
                     renderModalChecklistItems();
@@ -2244,7 +2392,7 @@
                 inp.type = "text";
                 inp.value = item.text;
                 inp.placeholder = "Item...";
-                inp.className = `flex-1 bg-transparent text-xs focus:outline-none ${item.checked ? "line-through text-zinc-400" : "text-zinc-900"}`;
+                inp.className = `flex-1 bg-transparent text-xs focus:outline-none ${item.checked ? "line-through text-zinc-400 dark:text-zinc-500" : "text-zinc-900 dark:text-zinc-100"}`;
                 inp.addEventListener("input", () => {
                     modalChecklistDraft[idx].text = inp.value;
                     const vItems = modalChecklistDraft.filter((i) => i.text.trim().length > 0);
@@ -2273,7 +2421,7 @@
 
                 const delBtn = document.createElement("button");
                 delBtn.type = "button";
-                delBtn.className = "w-6 h-6 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition flex-shrink-0";
+                delBtn.className = "w-6 h-6 rounded-lg text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 flex items-center justify-center transition flex-shrink-0";
                 delBtn.title = "Remove item";
                 delBtn.innerHTML = `<i class="fa-solid fa-xmark text-[10px]"></i>`;
                 delBtn.addEventListener("click", () => {
@@ -2300,10 +2448,10 @@
                 const btn = document.createElement("button");
                 btn.type = "button";
                 const isSel = key === active;
-                btn.className = `w-7 h-7 rounded-full ${meta.swatch} transition flex items-center justify-center ${isSel ? "ring-2 ring-offset-2 ring-zinc-950 scale-110" : "hover:scale-105"}`;
+                btn.className = `w-7 h-7 rounded-full ${meta.swatch} transition flex items-center justify-center ${isSel ? "ring-2 ring-offset-2 dark:ring-offset-zinc-900 ring-zinc-950 dark:ring-white scale-110" : "hover:scale-105"}`;
                 btn.title = meta.name;
                 if (isSel) {
-                    btn.innerHTML = `<i class="fa-solid fa-check text-[10px] text-zinc-900"></i>`;
+                    btn.innerHTML = `<i class="fa-solid fa-check text-[10px] text-zinc-900 dark:text-white"></i>`;
                 }
                 btn.addEventListener("click", () => renderNoteTintSwatches(key));
                 container.appendChild(btn);
@@ -2316,8 +2464,8 @@
             if (hidden) hidden.value = isPinned ? "true" : "false";
             if (btn) {
                 btn.className = isPinned
-                    ? "w-8 h-8 rounded-xl bg-zinc-950 text-white flex items-center justify-center transition"
-                    : "w-8 h-8 rounded-xl border border-zinc-200 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-50 flex items-center justify-center transition";
+                    ? "w-8 h-8 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center transition"
+                    : "w-8 h-8 rounded-xl border border-zinc-200 dark:border-zinc-700 text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-50 dark:hover:bg-zinc-800 flex items-center justify-center transition";
             }
         }
 
@@ -2568,7 +2716,7 @@
                 const weekNum = getFiscalWeekNumber(weekMonday);
 
                 const wkCell = document.createElement("div");
-                wkCell.className = "week-num-cell border-r border-b border-zinc-200/70 bg-zinc-50/40 px-1 sm:px-0 text-[9.5px] sm:text-[11px] font-semibold text-zinc-400 flex items-start justify-center pt-2 lg:pt-1.5 select-none";
+                wkCell.className = "week-num-cell border-r border-b border-zinc-200/70 dark:border-zinc-800 bg-zinc-50/40 dark:bg-zinc-950/50 px-1 sm:px-0 text-[9.5px] sm:text-[11px] font-semibold text-zinc-400 dark:text-zinc-500 flex items-start justify-center pt-2 lg:pt-1.5 select-none";
                 wkCell.textContent = `W${weekNum}`;
                 grid.appendChild(wkCell);
 
@@ -2582,9 +2730,11 @@
 
                     const cell = document.createElement("div");
                     cell.className = [
-                        "day-cell border-r border-b border-zinc-200/70 p-0.5 sm:p-1.5 lg:p-1 min-h-0 flex flex-col gap-0.5 sm:gap-1 lg:gap-0.5 transition cursor-pointer relative overflow-hidden",
-                        isCurrentMonth ? "bg-white hover:bg-zinc-50/80" : "bg-zinc-50/50 text-zinc-400 hover:bg-zinc-100/50",
-                        isSelected ? "ring-2 ring-inset ring-zinc-950/85 bg-zinc-50/70" : ""
+                        "day-cell border-r border-b border-zinc-200/70 dark:border-zinc-800 p-0.5 sm:p-1.5 lg:p-1 min-h-0 flex flex-col gap-0.5 sm:gap-1 lg:gap-0.5 transition cursor-pointer relative overflow-hidden",
+                        isCurrentMonth
+                            ? "bg-white hover:bg-zinc-50/80 dark:bg-zinc-900 dark:hover:bg-zinc-800/50"
+                            : "bg-zinc-50/50 text-zinc-400 hover:bg-zinc-100/50 dark:bg-zinc-950/65 dark:text-zinc-600 dark:hover:bg-zinc-900/80",
+                        isSelected ? "ring-2 ring-inset ring-zinc-950/85 dark:ring-white/80 bg-zinc-50/70 dark:bg-zinc-800/60" : ""
                     ].join(" ");
 
                     cell.addEventListener("click", () => {
@@ -2602,9 +2752,9 @@
                     const dayBadge = document.createElement("span");
                     dayBadge.textContent = cellDate.getDate();
                     if (isToday) {
-                        dayBadge.className = "is-today-badge w-6 h-6 lg:w-5 lg:h-5 rounded-full bg-zinc-950 text-white text-[11px] sm:text-xs lg:text-[11px] font-bold flex items-center justify-center shadow-2xs";
+                        dayBadge.className = "is-today-badge w-6 h-6 lg:w-5 lg:h-5 rounded-full bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-[11px] sm:text-xs lg:text-[11px] font-bold flex items-center justify-center shadow-2xs";
                     } else {
-                        dayBadge.className = `w-6 h-6 lg:w-5 lg:h-5 rounded-full text-[11px] sm:text-xs lg:text-[11px] font-semibold flex items-center justify-center ${isCurrentMonth ? "text-zinc-800" : "text-zinc-400"
+                        dayBadge.className = `w-6 h-6 lg:w-5 lg:h-5 rounded-full text-[11px] sm:text-xs lg:text-[11px] font-semibold flex items-center justify-center ${isCurrentMonth ? "text-zinc-800 dark:text-zinc-200" : "text-zinc-400 dark:text-zinc-600"
                             }`;
                     }
                     headerRow.appendChild(dayBadge);
@@ -2680,7 +2830,7 @@
 
             const dayEvents = getEventsForDate(activeKey);
             if (dayEvents.length === 0) {
-                listEl.innerHTML = `<p class="text-xs text-zinc-400 py-3 text-center bg-zinc-50/70 rounded-2xl border border-dashed border-zinc-200/80">No events scheduled for this day.</p>`;
+                listEl.innerHTML = `<p class="text-xs text-zinc-400 dark:text-zinc-500 py-3 text-center bg-zinc-50/70 dark:bg-zinc-950/60 rounded-2xl border border-dashed border-zinc-200/80 dark:border-zinc-800">No events scheduled for this day.</p>`;
                 return;
             }
 
@@ -2688,7 +2838,7 @@
             dayEvents.forEach((ev, idx) => {
                 const palette = COLOR_PALETTE[normalizeColorKey(ev.color)] || COLOR_PALETTE.blue;
                 const row = document.createElement("div");
-                row.className = "flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-zinc-50/90 hover:bg-zinc-100/80 border border-zinc-200/70 transition cursor-pointer group";
+                row.className = "flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-zinc-50/90 hover:bg-zinc-100/80 dark:bg-zinc-950/70 dark:hover:bg-zinc-800/80 border border-zinc-200/70 dark:border-zinc-800 transition cursor-pointer group";
                 row.addEventListener("click", () => openEditEventModal(ev.id));
 
                 const isMultiDay = ev.endDate && ev.endDate !== ev.startDate;
@@ -2702,10 +2852,10 @@
                 const isLast = idx === dayEvents.length - 1;
                 const mobileReorderControls = dayEvents.length > 1
                     ? `<div class="sm:hidden inline-flex items-center gap-1 flex-shrink-0" data-reorder-controls="true">
-                        <button type="button" data-move="up" ${isFirst ? "disabled" : ""} aria-label="Move event up" title="Move up" class="w-7 h-7 rounded-lg bg-white border border-zinc-200/90 text-zinc-600 active:bg-zinc-950 active:text-white disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center transition">
+                        <button type="button" data-move="up" ${isFirst ? "disabled" : ""} aria-label="Move event up" title="Move up" class="w-7 h-7 rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200/90 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 active:bg-zinc-950 active:text-white disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center transition">
                             <i class="fa-solid fa-chevron-up text-[10px]"></i>
                         </button>
-                        <button type="button" data-move="down" ${isLast ? "disabled" : ""} aria-label="Move event down" title="Move down" class="w-7 h-7 rounded-lg bg-white border border-zinc-200/90 text-zinc-600 active:bg-zinc-950 active:text-white disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center transition">
+                        <button type="button" data-move="down" ${isLast ? "disabled" : ""} aria-label="Move event down" title="Move down" class="w-7 h-7 rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200/90 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 active:bg-zinc-950 active:text-white disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center transition">
                             <i class="fa-solid fa-chevron-down text-[10px]"></i>
                         </button>
                     </div>`
@@ -2715,13 +2865,13 @@
                     <div class="flex items-center gap-2.5 min-w-0 flex-1">
                         <span class="w-2.5 h-2.5 rounded-full flex-shrink-0 ${palette.dot}"></span>
                         <div class="min-w-0">
-                            <p class="text-xs font-semibold text-zinc-900 truncate">${escapeHtml(ev.title)}</p>
-                            <p class="text-[11px] text-zinc-500 truncate">${escapeHtml(subText)}</p>
+                            <p class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">${escapeHtml(ev.title)}</p>
+                            <p class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">${escapeHtml(subText)}</p>
                         </div>
                     </div>
                     <div class="flex items-center gap-2 flex-shrink-0">
                         ${mobileReorderControls}
-                        <i class="fa-solid fa-pen text-[10px] text-zinc-300 group-hover:text-zinc-700 transition flex-shrink-0"></i>
+                        <i class="fa-solid fa-pen text-[10px] text-zinc-300 dark:text-zinc-600 group-hover:text-zinc-700 dark:group-hover:text-zinc-300 transition flex-shrink-0"></i>
                     </div>
                 `;
 
@@ -2772,8 +2922,8 @@
                 btn.type = "button";
                 const isActive = idx === activeMonthIndex;
                 btn.className = isActive
-                    ? "py-2 rounded-xl text-xs font-semibold bg-zinc-950 text-white shadow-2xs"
-                    : "py-2 rounded-xl text-xs font-medium text-zinc-700 hover:bg-zinc-100 transition";
+                    ? "py-2 rounded-xl text-xs font-semibold bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 shadow-2xs"
+                    : "py-2 rounded-xl text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition";
                 btn.textContent = mName;
                 btn.addEventListener("click", () => {
                     activeMonthIndex = idx;
@@ -2789,8 +2939,8 @@
                 btn.type = "button";
                 const isActive = y === activeYear;
                 btn.className = isActive
-                    ? "w-full py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-zinc-950 text-white text-center"
-                    : "w-full py-1.5 px-2.5 rounded-xl text-xs font-medium text-zinc-600 hover:bg-zinc-100 text-center transition";
+                    ? "w-full py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-center"
+                    : "w-full py-1.5 px-2.5 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-center transition";
                 btn.textContent = String(y);
                 btn.addEventListener("click", () => {
                     activeYear = y;
@@ -2819,7 +2969,7 @@
                 const btn = document.createElement("button");
                 btn.type = "button";
                 const isSelected = key === activeKey;
-                btn.className = `w-7 h-7 rounded-full ${meta.swatch} transition flex items-center justify-center ${isSelected ? "ring-2 ring-offset-2 ring-zinc-950 scale-110" : "opacity-85 hover:opacity-100 hover:scale-105"
+                btn.className = `w-7 h-7 rounded-full ${meta.swatch} transition flex items-center justify-center ${isSelected ? "ring-2 ring-offset-2 dark:ring-offset-zinc-900 ring-zinc-950 dark:ring-white scale-110" : "opacity-85 hover:opacity-100 hover:scale-105"
                     }`;
                 btn.title = meta.name;
                 if (isSelected) {
@@ -2994,6 +3144,7 @@
         // SETTINGS MODAL & JSON BACKUP / RESTORE
         // =========================================================================
         function openSettingsModal() {
+            syncThemeSettingsButtons();
             $("ai-voice-select").value = geminiVoiceName || "Aoede";
             $("ai-api-key-input").value = geminiApiKey || "";
             $("settings-modal").classList.remove("hidden");
@@ -3127,18 +3278,18 @@
 
             const renderBulletList = (container, items, emptyMsg, windowStart = null, windowEnd = null) => {
                 if (!items.length) {
-                    container.innerHTML = `<p class="text-xs text-zinc-400">${emptyMsg}</p>`;
+                    container.innerHTML = `<p class="text-xs text-zinc-400 dark:text-zinc-500">${emptyMsg}</p>`;
                     return;
                 }
                 container.innerHTML = items
                     .map((ev) => {
                         const pal = COLOR_PALETTE[normalizeColorKey(ev.color)] || COLOR_PALETTE.blue;
                         const prefix = windowStart && windowEnd
-                            ? `<span class="text-zinc-400 font-medium">${formatRangeLabel(ev, windowStart, windowEnd)}:</span> `
+                            ? `<span class="text-zinc-400 dark:text-zinc-500 font-medium">${formatRangeLabel(ev, windowStart, windowEnd)}:</span> `
                             : "";
-                        return `<div class="flex items-start gap-2 text-xs text-zinc-700 py-0.5">
+                        return `<div class="flex items-start gap-2 text-xs text-zinc-700 dark:text-zinc-300 py-0.5">
                             <span class="w-1.5 h-1.5 rounded-full ${pal.dot} mt-1.5 flex-shrink-0"></span>
-                            <span class="leading-snug">${prefix}<span class="font-medium text-zinc-900">${escapeHtml(ev.title)}</span></span>
+                            <span class="leading-snug">${prefix}<span class="font-medium text-zinc-900 dark:text-zinc-100">${escapeHtml(ev.title)}</span></span>
                         </div>`;
                     })
                     .join("");
@@ -3236,11 +3387,11 @@
 
             const card = document.createElement("div");
             card.className = role === "user"
-                ? "bg-zinc-950 text-white rounded-2xl rounded-tr-sm px-4 py-3 ml-6 shadow-2xs"
-                : "bg-zinc-100 text-zinc-900 rounded-2xl rounded-tl-sm px-4 py-3 mr-6 border border-zinc-200/80";
+                ? "bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 rounded-2xl rounded-tr-sm px-4 py-3 ml-6 shadow-2xs"
+                : "bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 rounded-2xl rounded-tl-sm px-4 py-3 mr-6 border border-zinc-200/80 dark:border-zinc-700";
 
             card.innerHTML = `
-                <span class="block text-[10px] font-semibold uppercase tracking-wider ${role === "user" ? "text-zinc-400" : "text-zinc-500"} mb-1">
+                <span class="block text-[10px] font-semibold uppercase tracking-wider ${role === "user" ? "text-zinc-400 dark:text-zinc-500" : "text-zinc-500 dark:text-zinc-400"} mb-1">
                     ${role === "user" ? "You" : "AI Assistant"}
                 </span>
                 <p class="bubble-text text-[13px] leading-relaxed whitespace-pre-wrap">${escapeHtml(text)}</p>
@@ -4256,7 +4407,7 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
             if (isStandalone) {
                 label.textContent = "App Installed";
                 btn.disabled = true;
-                btn.className = "w-full inline-flex items-center justify-center gap-2 bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold px-3.5 py-2.5 rounded-xl text-xs cursor-default";
+                btn.className = "w-full inline-flex items-center justify-center gap-2 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 font-semibold px-3.5 py-2.5 rounded-xl text-xs cursor-default";
                 hint.textContent = "Running in standalone app mode.";
                 return;
             }
@@ -4264,13 +4415,13 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
             if (deferredInstallPrompt) {
                 label.textContent = "Install UGG Planner App";
                 btn.disabled = false;
-                btn.className = "w-full inline-flex items-center justify-center gap-2 bg-zinc-950 hover:bg-zinc-800 text-white font-semibold px-3.5 py-2.5 rounded-xl text-xs transition shadow-2xs";
+                btn.className = "w-full inline-flex items-center justify-center gap-2 bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 font-semibold px-3.5 py-2.5 rounded-xl text-xs transition shadow-2xs";
                 hint.textContent = "Tap to install directly onto your home screen or desktop.";
             } else {
                 const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
                 label.textContent = isIos ? "Add to Home Screen (iOS)" : "Install via Browser Menu";
                 btn.disabled = false;
-                btn.className = "w-full inline-flex items-center justify-center gap-2 bg-zinc-100 hover:bg-zinc-200/80 text-zinc-800 border border-zinc-200 font-semibold px-3.5 py-2.5 rounded-xl text-xs transition";
+                btn.className = "w-full inline-flex items-center justify-center gap-2 bg-zinc-100 hover:bg-zinc-200/80 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 font-semibold px-3.5 py-2.5 rounded-xl text-xs transition";
                 hint.textContent = isIos
                     ? "In Safari, tap the Share button and choose 'Add to Home Screen'."
                     : "When hosted over HTTPS, use your browser's 'Install app' or 'Add to Home Screen' option.";
@@ -4344,29 +4495,47 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
                     `;
                     const swBlob = new Blob([swCode], { type: "application/javascript" });
                     const swUrl = URL.createObjectURL(swBlob);
-                    navigator.serviceWorker.register(swUrl).catch(() => { });
+                    navigator.serviceWorker.register(swUrl).catch(() => {
+                        // Blob SW registration may be restricted on some strict origins; manifest & meta tags still enable standalone install
+                    });
                 }
+
+                window.addEventListener("beforeinstallprompt", (e) => {
+                    e.preventDefault();
+                    deferredInstallPrompt = e;
+                    updatePwaInstallUI();
+                });
+
+                window.addEventListener("appinstalled", () => {
+                    deferredInstallPrompt = null;
+                    updatePwaInstallUI();
+                    showToast("UGG Planner installed");
+                });
+
+                updatePwaInstallUI();
             } catch (err) {
                 console.warn("PWA setup skipped:", err);
             }
+        }
 
-            window.addEventListener("beforeinstallprompt", (e) => {
-                e.preventDefault();
-                deferredInstallPrompt = e;
-                updatePwaInstallUI();
+        function initPlannerApp() {
+            applyThemePreference(currentThemePreference, false);
+            setupPwaSupport();
+
+            // Theme Option Buttons inside Settings
+            document.querySelectorAll(".theme-option-btn").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    const mode = btn.getAttribute("data-theme-option") || "auto";
+                    applyThemePreference(mode, true);
+                });
             });
 
-            window.addEventListener("appinstalled", () => {
-                deferredInstallPrompt = null;
-                updatePwaInstallUI();
-                showToast("UGG Planner installed");
-            });
-
+            // PWA Install button inside Settings
             $("pwa-install-btn")?.addEventListener("click", async () => {
                 if (deferredInstallPrompt) {
                     deferredInstallPrompt.prompt();
-                    const choice = await deferredInstallPrompt.userChoice;
-                    if (choice?.outcome === "accepted") {
+                    const { outcome } = await deferredInstallPrompt.userChoice;
+                    if (outcome === "accepted") {
                         deferredInstallPrompt = null;
                     }
                     updatePwaInstallUI();
@@ -4374,38 +4543,42 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
                     const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
                     showToast(
                         isIos
-                            ? "Tap Safari's Share icon, then 'Add to Home Screen'"
-                            : "Open your browser menu (⋮) and tap 'Install app' or 'Add to Home Screen'"
+                            ? "Tap Share in Safari, then 'Add to Home Screen'"
+                            : "Open your browser menu (⋮) and choose 'Install app' or 'Add to Home Screen'"
                     );
                 }
             });
 
-            updatePwaInstallUI();
-        }
+            const today = new Date();
+            selectedDateKey = formatDateKey(today);
+            activeYear = today.getFullYear();
+            activeMonthIndex = today.getMonth();
 
-        async function initApp() {
-            selectedDateKey = formatDateKey(new Date());
-            loadLocalData();
-            initFirebaseServices();
-            setupPwaSupport();
-
-            // Auth Lock Screen & Header Lock listeners
+            // Auth Lock Screen
             $("auth-unlock-form")?.addEventListener("submit", handleAuthUnlockSubmit);
             $("auth-toggle-password-btn")?.addEventListener("click", () => {
-                const pwdInput = $("auth-password-input");
+                const inp = $("auth-password-input");
                 const icon = $("auth-toggle-password-icon");
-                if (!pwdInput) return;
-                const isHidden = pwdInput.type === "password";
-                pwdInput.type = isHidden ? "text" : "password";
+                const btn = $("auth-toggle-password-btn");
+                if (!inp) return;
+                const isHidden = inp.type === "password";
+                inp.type = isHidden ? "text" : "password";
                 if (icon) {
                     icon.className = isHidden ? "fa-regular fa-eye-slash text-sm" : "fa-regular fa-eye text-sm";
                 }
+                if (btn) {
+                    btn.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+                    btn.title = isHidden ? "Hide password" : "Show password";
+                }
+                inp.focus();
             });
             $("lock-planner-btn")?.addEventListener("click", lockPlannerUI);
 
-            // Workspace Tabs & Primary Action button
+            // Workspace View Tabs (Calendar <-> Notes)
             $("tab-calendar-btn")?.addEventListener("click", () => switchWorkspaceTab("calendar"));
             $("tab-notes-btn")?.addEventListener("click", () => switchWorkspaceTab("notes"));
+
+            // Primary Context-Aware Header Button (+ New Event / + New Note)
             $("primary-action-btn")?.addEventListener("click", () => {
                 if (activeWorkspaceTab === "notes") {
                     openAddNoteModal();
@@ -4413,22 +4586,108 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
                     openAddEventModal(selectedDateKey);
                 }
             });
-            $("selected-day-add-btn")?.addEventListener("click", () => openAddEventModal(selectedDateKey));
-            $("pinned-card-new-btn")?.addEventListener("click", () => openAddNoteModal({ pinned: true }));
 
-            // Notes Workspace & Modal listeners
+            // Month Navigation
+            $("prev-month-btn")?.addEventListener("click", () => {
+                activeMonthIndex--;
+                if (activeMonthIndex < 0) {
+                    activeMonthIndex = 11;
+                    activeYear--;
+                }
+                renderCalendar();
+            });
+
+            $("next-month-btn")?.addEventListener("click", () => {
+                activeMonthIndex++;
+                if (activeMonthIndex > 11) {
+                    activeMonthIndex = 0;
+                    activeYear++;
+                }
+                renderCalendar();
+            });
+
+            $("today-btn")?.addEventListener("click", () => {
+                const now = new Date();
+                activeYear = now.getFullYear();
+                activeMonthIndex = now.getMonth();
+                selectedDateKey = formatDateKey(now);
+                renderCalendar();
+            });
+
+            // Month / Year Popover
+            $("month-year-picker-trigger")?.addEventListener("click", (e) => {
+                e.stopPropagation();
+                toggleMonthYearPopover();
+            });
+
+            $("picker-jump-today-btn")?.addEventListener("click", () => {
+                const now = new Date();
+                activeYear = now.getFullYear();
+                activeMonthIndex = now.getMonth();
+                selectedDateKey = formatDateKey(now);
+                toggleMonthYearPopover(false);
+                renderCalendar();
+            });
+
+            document.addEventListener("click", (e) => {
+                if (isMonthYearPopoverOpen && !$("month-year-popover")?.contains(e.target) && !$("month-year-picker-trigger")?.contains(e.target)) {
+                    toggleMonthYearPopover(false);
+                }
+            });
+
+            // Mobile Touch Swipe on Calendar
+            let touchStartX = 0;
+            let touchStartY = 0;
+            const touchArea = $("calendar-touch-area");
+            touchArea?.addEventListener("touchstart", (e) => {
+                touchStartX = e.changedTouches[0].screenX;
+                touchStartY = e.changedTouches[0].screenY;
+            }, { passive: true });
+            touchArea?.addEventListener("touchend", (e) => {
+                const dx = e.changedTouches[0].screenX - touchStartX;
+                const dy = e.changedTouches[0].screenY - touchStartY;
+                if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                    if (dx < 0) $("next-month-btn")?.click();
+                    else $("prev-month-btn")?.click();
+                }
+            }, { passive: true });
+
+            // Event Modal & Selected Day Card
+            $("selected-day-add-btn")?.addEventListener("click", () => openAddEventModal(selectedDateKey));
+            $("close-modal-btn")?.addEventListener("click", closeEventModal);
+            $("cancel-modal-btn")?.addEventListener("click", closeEventModal);
+            $("event-form")?.addEventListener("submit", handleEventFormSubmit);
+            $("delete-event-btn")?.addEventListener("click", handleDeleteClick);
+
+            $("event-start-date")?.addEventListener("change", (e) => {
+                const endInput = $("event-end-date");
+                if (endInput && (!endInput.value || endInput.value < e.target.value)) {
+                    endInput.value = e.target.value;
+                }
+            });
+
+            // Notes Workspace & Modal
+            $("notes-new-inline-btn")?.addEventListener("click", () => openAddNoteModal());
+            $("pinned-card-new-btn")?.addEventListener("click", () => openAddNoteModal({ pinned: true }));
+            $("quick-note-form")?.addEventListener("submit", handleQuickNoteSubmit);
+            $("quick-type-note-btn")?.addEventListener("click", () => setQuickComposerType("note"));
+            $("quick-type-checklist-btn")?.addEventListener("click", () => setQuickComposerType("checklist"));
+
             $("notes-search-input")?.addEventListener("input", (e) => {
                 noteSearchQuery = e.target.value || "";
                 renderNotesWorkspace();
             });
-            $("notes-new-inline-btn")?.addEventListener("click", () => openAddNoteModal());
-            $("quick-type-note-btn")?.addEventListener("click", () => setQuickComposerType("note"));
-            $("quick-type-checklist-btn")?.addEventListener("click", () => setQuickComposerType("checklist"));
-            $("quick-note-form")?.addEventListener("submit", handleQuickNoteSubmit);
 
+            // Tag Manager Drawer (Create / Delete Custom Tags)
             $("toggle-tag-manager-btn")?.addEventListener("click", () => {
-                $("note-tag-manager-drawer")?.classList.toggle("hidden");
-                syncNoteTagControls();
+                const drawer = $("note-tag-manager-drawer");
+                if (!drawer) return;
+                const opening = drawer.classList.contains("hidden");
+                drawer.classList.toggle("hidden", !opening);
+                if (opening) {
+                    syncNoteTagControls();
+                    setTimeout(() => $("new-note-tag-input")?.focus(), 30);
+                }
             });
             $("create-note-tag-btn")?.addEventListener("click", () => {
                 const inp = $("new-note-tag-input");
@@ -4443,6 +4702,39 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
                 }
             });
 
+            // Note Modal Format Switcher & Interactive Checklist Controls
+            $("modal-type-note-btn")?.addEventListener("click", () => setModalNoteType("note", true));
+            $("modal-type-checklist-btn")?.addEventListener("click", () => setModalNoteType("checklist", true));
+            $("convert-to-checklist-btn")?.addEventListener("click", () => setModalNoteType("checklist", true));
+
+            const addChecklistDraftItem = () => {
+                const inp = $("modal-new-checklist-item");
+                const val = inp?.value.trim() || "";
+                if (!val) {
+                    modalChecklistDraft.push({ text: "", checked: false });
+                } else {
+                    if (modalChecklistDraft.length === 1 && !modalChecklistDraft[0].text.trim()) {
+                        modalChecklistDraft[0] = { text: val, checked: false };
+                    } else {
+                        modalChecklistDraft.push({ text: val, checked: false });
+                    }
+                    if (inp) inp.value = "";
+                }
+                renderModalChecklistItems();
+            };
+
+            $("modal-add-checklist-item-btn")?.addEventListener("click", addChecklistDraftItem);
+            $("modal-new-checklist-item")?.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    addChecklistDraftItem();
+                }
+            });
+            $("clear-completed-items-btn")?.addEventListener("click", () => {
+                modalChecklistDraft = modalChecklistDraft.filter((i) => !i.checked);
+                renderModalChecklistItems();
+            });
+
             $("close-note-modal-btn")?.addEventListener("click", closeNoteModal);
             $("cancel-note-modal-btn")?.addEventListener("click", closeNoteModal);
             $("note-form")?.addEventListener("submit", handleNoteFormSubmit);
@@ -4451,110 +4743,26 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
                 const currentlyPinned = $("note-pinned")?.value === "true";
                 updateNoteModalPinState(!currentlyPinned);
             });
-            $("modal-type-note-btn")?.addEventListener("click", () => setModalNoteType("note", true));
-            $("modal-type-checklist-btn")?.addEventListener("click", () => setModalNoteType("checklist", true));
-            $("convert-to-checklist-btn")?.addEventListener("click", () => setModalNoteType("checklist", true));
-            $("clear-completed-items-btn")?.addEventListener("click", () => {
-                modalChecklistDraft = modalChecklistDraft.filter((item) => !item.checked);
-                renderModalChecklistItems();
-            });
-            $("modal-add-checklist-item-btn")?.addEventListener("click", () => {
-                const inp = $("modal-new-checklist-item");
-                const val = inp?.value.trim() || "";
-                if (val) {
-                    if (modalChecklistDraft.length === 1 && !modalChecklistDraft[0].text.trim()) {
-                        modalChecklistDraft[0].text = val;
-                    } else {
-                        modalChecklistDraft.push({ text: val, checked: false });
-                    }
-                    inp.value = "";
-                } else {
-                    modalChecklistDraft.push({ text: "", checked: false });
-                }
-                renderModalChecklistItems();
-            });
-            $("modal-new-checklist-item")?.addEventListener("keydown", (e) => {
-                if (e.key === "Enter") {
-                    e.preventDefault();
-                    $("modal-add-checklist-item-btn")?.click();
-                }
-            });
 
-            // Calendar Navigation & Month/Year Picker listeners
-            $("prev-month-btn")?.addEventListener("click", () => {
-                activeMonthIndex--;
-                if (activeMonthIndex < 0) {
-                    activeMonthIndex = 11;
-                    activeYear--;
-                }
-                renderCalendar();
-            });
-            $("next-month-btn")?.addEventListener("click", () => {
-                activeMonthIndex++;
-                if (activeMonthIndex > 11) {
-                    activeMonthIndex = 0;
-                    activeYear++;
-                }
-                renderCalendar();
-            });
-            $("today-btn")?.addEventListener("click", () => {
-                const now = new Date();
-                activeYear = now.getFullYear();
-                activeMonthIndex = now.getMonth();
-                selectedDateKey = formatDateKey(now);
-                renderCalendar();
-            });
-            $("month-year-picker-trigger")?.addEventListener("click", (e) => {
-                e.stopPropagation();
-                toggleMonthYearPopover();
-            });
-            $("picker-jump-today-btn")?.addEventListener("click", () => {
-                const now = new Date();
-                activeYear = now.getFullYear();
-                activeMonthIndex = now.getMonth();
-                selectedDateKey = formatDateKey(now);
-                toggleMonthYearPopover(false);
-                renderCalendar();
-            });
-            document.addEventListener("click", (e) => {
-                const popover = $("month-year-popover");
-                const trigger = $("month-year-picker-trigger");
-                if (isMonthYearPopoverOpen && popover && !popover.contains(e.target) && !trigger?.contains(e.target)) {
-                    toggleMonthYearPopover(false);
-                }
-            });
-
-            // Event Modal listeners
-            $("close-modal-btn")?.addEventListener("click", closeEventModal);
-            $("cancel-modal-btn")?.addEventListener("click", closeEventModal);
-            $("event-form")?.addEventListener("submit", handleEventFormSubmit);
-            $("delete-event-btn")?.addEventListener("click", handleDeleteClick);
-            $("event-start-date")?.addEventListener("change", (e) => {
-                const endInput = $("event-end-date");
-                if (endInput && (!endInput.value || endInput.value < e.target.value)) {
-                    endInput.value = e.target.value;
-                }
-            });
-
-            // Recurring color change modal
+            // Recurring Color Prompt Modal
             $("color-single-btn")?.addEventListener("click", () => executeRecurringColorUpdate("single"));
             $("color-following-btn")?.addEventListener("click", () => executeRecurringColorUpdate("following"));
             $("color-all-btn")?.addEventListener("click", () => executeRecurringColorUpdate("all"));
             $("cancel-color-modal-btn")?.addEventListener("click", () => {
-                $("color-recurring-modal")?.classList.add("hidden");
                 pendingColorEdit = null;
+                $("color-recurring-modal")?.classList.add("hidden");
             });
 
-            // Recurring delete modal
+            // Recurring Delete Prompt Modal
             $("delete-single-btn")?.addEventListener("click", () => executeRecurringDelete("single"));
             $("delete-following-btn")?.addEventListener("click", () => executeRecurringDelete("following"));
             $("delete-all-btn")?.addEventListener("click", () => executeRecurringDelete("all"));
             $("cancel-delete-modal-btn")?.addEventListener("click", () => {
-                $("delete-recurring-modal")?.classList.add("hidden");
                 pendingDeleteEventId = null;
+                $("delete-recurring-modal")?.classList.add("hidden");
             });
 
-            // Settings Modal listeners
+            // Settings Modal & Backup
             $("settings-btn")?.addEventListener("click", openSettingsModal);
             $("close-settings-modal-btn")?.addEventListener("click", closeSettingsModal);
             $("cancel-settings-btn")?.addEventListener("click", closeSettingsModal);
@@ -4565,47 +4773,53 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
             $("clear-ai-key-btn")?.addEventListener("click", () => {
                 geminiApiKey = "";
                 safeStorage.removeItem(AI_KEY_STORAGE_KEY);
-                if ($("ai-api-key-input")) $("ai-api-key-input").value = "";
+                $("ai-api-key-input").value = "";
                 if (cloudReady) pushDataToCloud();
-                showToast("Gemini API key removed");
+                showToast("API key removed");
             });
 
             $("settings-form")?.addEventListener("submit", (e) => {
                 e.preventDefault();
-                const keyVal = cleanApiKey($("ai-api-key-input")?.value);
-                const voiceVal = $("ai-voice-select")?.value || "Aoede";
-                geminiApiKey = keyVal;
-                geminiVoiceName = VALID_VOICES.includes(voiceVal) ? voiceVal : "Aoede";
-                safeStorage.setItem(AI_KEY_STORAGE_KEY, geminiApiKey);
+                const chosenVoice = $("ai-voice-select").value || "Aoede";
+                const rawKey = cleanApiKey($("ai-api-key-input").value);
+
+                geminiVoiceName = VALID_VOICES.includes(chosenVoice) ? chosenVoice : "Aoede";
                 safeStorage.setItem(AI_VOICE_STORAGE_KEY, geminiVoiceName);
+
+                geminiApiKey = rawKey;
+                if (geminiApiKey) {
+                    safeStorage.setItem(AI_KEY_STORAGE_KEY, geminiApiKey);
+                } else {
+                    safeStorage.removeItem(AI_KEY_STORAGE_KEY);
+                }
+
                 if (cloudReady) pushDataToCloud();
                 closeSettingsModal();
                 showToast("Settings saved");
             });
 
-            // AI Assistant & Live Voice listeners
+            // AI Command Bar, Dictation, Live Voice & Briefing
             $("ai-command-form")?.addEventListener("submit", handleAiCommandSubmit);
             $("ai-voice-btn")?.addEventListener("click", toggleSpeechDictation);
             $("ai-live-call-btn")?.addEventListener("click", startLiveVoiceSession);
-            $("live-call-end-btn")?.addEventListener("click", stopLiveVoiceSession);
             $("live-call-mute-btn")?.addEventListener("click", toggleLiveVoiceMute);
+            $("live-call-end-btn")?.addEventListener("click", stopLiveVoiceSession);
 
             $("ai-transcript-clear-btn")?.addEventListener("click", () => {
-                if ($("ai-transcript-list")) $("ai-transcript-list").innerHTML = "";
+                const list = $("ai-transcript-list");
+                if (list) list.innerHTML = "";
                 $("ai-transcript-wrapper")?.classList.add("hidden");
                 finalizeTranscriptTurn();
             });
 
-            // Schedule Briefing toggle & refresh
             $("ai-briefing-toggle-btn")?.addEventListener("click", () => {
                 isBriefingCollapsed = !isBriefingCollapsed;
-                const body = $("ai-briefing-body");
+                $("ai-briefing-body")?.classList.toggle("hidden", isBriefingCollapsed);
                 const icon = $("ai-briefing-toggle-icon");
-                body?.classList.toggle("hidden", isBriefingCollapsed);
                 if (icon) {
                     icon.className = isBriefingCollapsed
-                        ? "fa-solid fa-chevron-down text-[10px] text-zinc-400"
-                        : "fa-solid fa-chevron-up text-[10px] text-zinc-400";
+                        ? "fa-solid fa-chevron-down text-[10px] text-zinc-400 dark:text-zinc-500"
+                        : "fa-solid fa-chevron-up text-[10px] text-zinc-400 dark:text-zinc-500";
                 }
                 if (!isBriefingCollapsed) {
                     generateAiScheduleBriefing();
@@ -4617,17 +4831,21 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
                     isBriefingCollapsed = false;
                     $("ai-briefing-body")?.classList.remove("hidden");
                     const icon = $("ai-briefing-toggle-icon");
-                    if (icon) icon.className = "fa-solid fa-chevron-up text-[10px] text-zinc-400";
+                    if (icon) icon.className = "fa-solid fa-chevron-up text-[10px] text-zinc-400 dark:text-zinc-500";
                 }
                 generateAiScheduleBriefing();
                 showToast("Briefing updated");
             });
+
+            // Always show the password lock screen on page load
+            initFirebaseServices();
+            setTimeout(() => $("auth-password-input")?.focus(), 40);
         }
 
         if (document.readyState === "loading") {
-            document.addEventListener("DOMContentLoaded", initApp);
+            document.addEventListener("DOMContentLoaded", initPlannerApp);
         } else {
-            initApp();
+            initPlannerApp();
         }
     </script>
 </body>
