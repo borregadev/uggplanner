@@ -2689,6 +2689,27 @@
             commitAllData();
         }
 
+        const SELECTED_CELL_CLASSES = [
+            "ring-2",
+            "ring-inset",
+            "ring-zinc-950/85",
+            "dark:ring-white/80",
+            "bg-zinc-50/70",
+            "dark:bg-zinc-800/60"
+        ];
+
+        function selectDateWithoutGridRebuild(dateKey) {
+            selectedDateKey = dateKey;
+            const grid = $("calendar-days-grid");
+            if (grid) {
+                grid.querySelectorAll(".day-cell").forEach((el) => {
+                    const isMatch = el.dataset.dateKey === dateKey;
+                    SELECTED_CELL_CLASSES.forEach((cls) => el.classList.toggle(cls, isMatch));
+                });
+            }
+            renderSelectedDayInspector();
+        }
+
         function renderCalendar() {
             const monthDisplay = $("current-month-display");
             const grid = $("calendar-days-grid");
@@ -2729,20 +2750,25 @@
                     const isSelected = cellKey === selectedDateKey;
 
                     const cell = document.createElement("div");
+                    cell.dataset.dateKey = cellKey;
                     cell.className = [
                         "day-cell border-r border-b border-zinc-200/70 dark:border-zinc-800 p-0.5 sm:p-1.5 lg:p-1 min-h-0 flex flex-col gap-0.5 sm:gap-1 lg:gap-0.5 transition cursor-pointer relative overflow-hidden",
                         isCurrentMonth
                             ? "bg-white hover:bg-zinc-50/80 dark:bg-zinc-900 dark:hover:bg-zinc-800/50"
                             : "bg-zinc-50/50 text-zinc-400 hover:bg-zinc-100/50 dark:bg-zinc-950/65 dark:text-zinc-600 dark:hover:bg-zinc-900/80",
-                        isSelected ? "ring-2 ring-inset ring-zinc-950/85 dark:ring-white/80 bg-zinc-50/70 dark:bg-zinc-800/60" : ""
+                        isSelected ? SELECTED_CELL_CLASSES.join(" ") : ""
                     ].join(" ");
 
+                    // Update selection styling in place so the DOM node stays intact for desktop dblclick
                     cell.addEventListener("click", () => {
-                        selectedDateKey = cellKey;
-                        renderCalendar();
+                        if (selectedDateKey !== cellKey) {
+                            selectDateWithoutGridRebuild(cellKey);
+                        }
                     });
-                    cell.addEventListener("dblclick", () => {
-                        selectedDateKey = cellKey;
+                    cell.addEventListener("dblclick", (e) => {
+                        if (e.target && e.target.closest(".event-pill")) return;
+                        e.preventDefault();
+                        selectDateWithoutGridRebuild(cellKey);
                         openAddEventModal(cellKey);
                     });
 
@@ -2775,8 +2801,12 @@
 
                         pill.addEventListener("click", (e) => {
                             e.stopPropagation();
-                            selectedDateKey = cellKey;
+                            selectDateWithoutGridRebuild(cellKey);
                             openEditEventModal(ev.id);
+                        });
+
+                        pill.addEventListener("dblclick", (e) => {
+                            e.stopPropagation();
                         });
 
                         pill.addEventListener("dragstart", (e) => {
@@ -4467,42 +4497,8 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
                 if (manifestLink) {
                     manifestLink.href = manifestUrl;
                 }
-
-                // Register lightweight offline Service Worker when served over HTTP(S)
-                if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
-                    const swCode = `
-                        const CACHE_NAME = 'ugg-planner-pwa-v1';
-                        self.addEventListener('install', (event) => {
-                            self.skipWaiting();
-                        });
-                        self.addEventListener('activate', (event) => {
-                            event.waitUntil(self.clients.claim());
-                        });
-                        self.addEventListener('fetch', (event) => {
-                            if (event.request.method !== 'GET') return;
-                            const url = new URL(event.request.url);
-                            if (url.hostname.includes('googleapis.com') || url.hostname.includes('gstatic.com') || url.hostname.includes('firebase')) {
-                                return;
-                            }
-                            event.respondWith(
-                                fetch(event.request)
-                                    .then((response) => {
-                                        if (response && response.status === 200 && response.type === 'basic') {
-                                            const copy = response.clone();
-                                            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
-                                        }
-                                        return response;
-                                    })
-                                    .catch(() => caches.match(event.request))
-                            );
-                        });
-                    `;
-                    const swBlob = new Blob([swCode], { type: "application/javascript" });
-                    const swUrl = URL.createObjectURL(swBlob);
-                    navigator.serviceWorker.register(swUrl).catch(() => { });
-                }
             } catch (err) {
-                console.warn("PWA setup skipped:", err);
+                console.warn("Manifest setup skipped:", err);
             }
 
             window.addEventListener("beforeinstallprompt", (e) => {
@@ -4514,7 +4510,7 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
             window.addEventListener("appinstalled", () => {
                 deferredInstallPrompt = null;
                 updatePwaInstallUI();
-                showToast("UGG Planner installed as an app!");
+                showToast("UGG Planner installed");
             });
 
             $("pwa-install-btn")?.addEventListener("click", async () => {
@@ -4529,8 +4525,8 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
                     const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
                     showToast(
                         isIos
-                            ? "Tap Share → 'Add to Home Screen' in Safari"
-                            : "Open browser menu (⋮) → 'Install app' or 'Add to Home Screen'"
+                            ? "Tap Share in Safari, then 'Add to Home Screen'"
+                            : "Open your browser menu (⋮) and tap 'Install app' or 'Add to Home Screen'"
                     );
                 }
             });
@@ -4538,191 +4534,93 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
             updatePwaInstallUI();
         }
 
-        function setupSwipeNavigation() {
-            const area = $("calendar-touch-area");
-            if (!area) return;
-            let startX = 0;
-            let startY = 0;
-            area.addEventListener("touchstart", (e) => {
-                if (e.touches.length !== 1) return;
-                startX = e.touches[0].clientX;
-                startY = e.touches[0].clientY;
-            }, { passive: true });
-            area.addEventListener("touchend", (e) => {
-                if (!startX || e.changedTouches.length !== 1) return;
-                const dx = e.changedTouches[0].clientX - startX;
-                const dy = e.changedTouches[0].clientY - startY;
-                startX = 0;
-                startY = 0;
-                if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-                    if (dx < 0) {
-                        activeMonthIndex++;
-                        if (activeMonthIndex > 11) { activeMonthIndex = 0; activeYear++; }
-                    } else {
-                        activeMonthIndex--;
-                        if (activeMonthIndex < 0) { activeMonthIndex = 11; activeYear--; }
-                    }
-                    renderCalendar();
-                }
-            }, { passive: true });
-        }
-
         function initApp() {
-            selectedDateKey = formatDateKey(new Date());
-
-            // Apply initial system/saved theme and wire Settings appearance buttons
             applyThemePreference(currentThemePreference, false);
-            document.querySelectorAll(".theme-option-btn").forEach((btn) => {
-                btn.addEventListener("click", () => {
-                    const chosen = btn.getAttribute("data-theme-option") || "auto";
-                    applyThemePreference(chosen, true);
-                });
-            });
-
-            // Initialize Progressive Web App manifest, icons & install prompt
             setupPwaSupport();
 
-            // Initialize Firebase Auth & Firestore
-            initFirebaseServices();
+            const now = new Date();
+            activeYear = now.getFullYear();
+            activeMonthIndex = now.getMonth();
+            selectedDateKey = formatDateKey(now);
 
-            // Lock Screen Form & Controls
+            const hasFirebase = initFirebaseServices();
+
+            // Auth Lock Screen Form
             $("auth-unlock-form")?.addEventListener("submit", handleAuthUnlockSubmit);
             $("auth-toggle-password-btn")?.addEventListener("click", () => {
-                const inp = $("auth-password-input");
+                const pwdInput = $("auth-password-input");
                 const icon = $("auth-toggle-password-icon");
-                const btn = $("auth-toggle-password-btn");
-                if (!inp) return;
-                const willShow = inp.type === "password";
-                inp.type = willShow ? "text" : "password";
+                if (!pwdInput) return;
+                const isMasked = pwdInput.type === "password";
+                pwdInput.type = isMasked ? "text" : "password";
                 if (icon) {
-                    icon.className = willShow ? "fa-regular fa-eye-slash text-sm" : "fa-regular fa-eye text-sm";
+                    icon.className = isMasked ? "fa-regular fa-eye-slash text-sm" : "fa-regular fa-eye text-sm";
                 }
-                if (btn) {
-                    btn.setAttribute("aria-label", willShow ? "Hide password" : "Show password");
-                    btn.title = willShow ? "Hide password" : "Show password";
-                }
-                inp.focus();
+                pwdInput.focus();
             });
             $("lock-planner-btn")?.addEventListener("click", lockPlannerUI);
+
+            if (!hasFirebase) {
+                // Local-only fallback if Firebase config has not been entered
+                unlockPlannerUI(false);
+            } else {
+                setTimeout(() => $("auth-password-input")?.focus(), 40);
+            }
 
             // Workspace Tabs (Calendar <-> Notes)
             $("tab-calendar-btn")?.addEventListener("click", () => switchWorkspaceTab("calendar"));
             $("tab-notes-btn")?.addEventListener("click", () => switchWorkspaceTab("notes"));
 
-            // Header Primary Action Button ("New Event" or "New Note")
+            // Context-aware Primary Header Button ("New Event" on Calendar, "New Note" on Notes)
             $("primary-action-btn")?.addEventListener("click", () => {
                 if (activeWorkspaceTab === "notes") {
-                    openAddNoteModal({ category: activeNoteCategoryFilter !== "all" ? activeNoteCategoryFilter : "general" });
+                    openAddNoteModal({ category: activeNoteCategoryFilter === "all" ? "general" : activeNoteCategoryFilter });
                 } else {
                     openAddEventModal(selectedDateKey);
                 }
             });
 
-            // Calendar Navigation & Popover
-            $("prev-month-btn")?.addEventListener("click", () => {
-                activeMonthIndex--;
-                if (activeMonthIndex < 0) { activeMonthIndex = 11; activeYear--; }
-                renderCalendar();
-            });
-            $("next-month-btn")?.addEventListener("click", () => {
-                activeMonthIndex++;
-                if (activeMonthIndex > 11) { activeMonthIndex = 0; activeYear++; }
-                renderCalendar();
-            });
-            $("today-btn")?.addEventListener("click", () => {
-                const now = new Date();
-                activeYear = now.getFullYear();
-                activeMonthIndex = now.getMonth();
-                selectedDateKey = formatDateKey(now);
-                renderCalendar();
-            });
-            $("month-year-picker-trigger")?.addEventListener("click", (e) => {
-                e.stopPropagation();
-                toggleMonthYearPopover();
-            });
-            $("picker-jump-today-btn")?.addEventListener("click", () => {
-                const now = new Date();
-                activeYear = now.getFullYear();
-                activeMonthIndex = now.getMonth();
-                selectedDateKey = formatDateKey(now);
-                toggleMonthYearPopover(false);
-                renderCalendar();
-            });
-            document.addEventListener("click", (e) => {
-                const popover = $("month-year-popover");
-                const trigger = $("month-year-picker-trigger");
-                if (isMonthYearPopoverOpen && popover && !popover.contains(e.target) && !trigger?.contains(e.target)) {
-                    toggleMonthYearPopover(false);
-                }
-            });
-
-            // Selected Day Card & Event Modal
-            $("selected-day-add-btn")?.addEventListener("click", () => openAddEventModal(selectedDateKey));
-            $("close-modal-btn")?.addEventListener("click", closeEventModal);
-            $("cancel-modal-btn")?.addEventListener("click", closeEventModal);
-            $("event-form")?.addEventListener("submit", handleEventFormSubmit);
-            $("delete-event-btn")?.addEventListener("click", handleDeleteClick);
-            $("event-start-date")?.addEventListener("change", (e) => {
-                const endInp = $("event-end-date");
-                if (endInp && endInp.value < e.target.value) endInp.value = e.target.value;
-            });
-
-            // Recurring Color Change Modal
-            $("color-single-btn")?.addEventListener("click", () => executeRecurringColorUpdate("single"));
-            $("color-following-btn")?.addEventListener("click", () => executeRecurringColorUpdate("following"));
-            $("color-all-btn")?.addEventListener("click", () => executeRecurringColorUpdate("all"));
-            $("cancel-color-modal-btn")?.addEventListener("click", () => {
-                pendingColorEdit = null;
-                $("color-recurring-modal")?.classList.add("hidden");
-            });
-
-            // Recurring Delete Modal
-            $("delete-single-btn")?.addEventListener("click", () => executeRecurringDelete("single"));
-            $("delete-following-btn")?.addEventListener("click", () => executeRecurringDelete("following"));
-            $("delete-all-btn")?.addEventListener("click", () => executeRecurringDelete("all"));
-            $("cancel-delete-modal-btn")?.addEventListener("click", () => {
-                pendingDeleteEventId = null;
-                $("delete-recurring-modal")?.classList.add("hidden");
-            });
-
-            // Notes Workspace & Modal
+            // Notes Workspace Controls
             $("notes-new-inline-btn")?.addEventListener("click", () => {
                 openAddNoteModal({
                     type: quickComposerType,
-                    category: activeNoteCategoryFilter !== "all" ? activeNoteCategoryFilter : (quickComposerType === "checklist" ? "tasks" : "general")
+                    category: activeNoteCategoryFilter === "all" ? (quickComposerType === "checklist" ? "tasks" : "general") : activeNoteCategoryFilter
                 });
             });
             $("pinned-card-new-btn")?.addEventListener("click", () => openAddNoteModal({ pinned: true }));
+            $("quick-note-form")?.addEventListener("submit", handleQuickNoteSubmit);
             $("quick-type-note-btn")?.addEventListener("click", () => setQuickComposerType("note"));
             $("quick-type-checklist-btn")?.addEventListener("click", () => setQuickComposerType("checklist"));
-            $("quick-note-form")?.addEventListener("submit", handleQuickNoteSubmit);
             $("notes-search-input")?.addEventListener("input", (e) => {
                 noteSearchQuery = e.target.value || "";
                 renderNotesWorkspace();
             });
+
+            // Note Tag Manager Controls
             $("toggle-tag-manager-btn")?.addEventListener("click", () => {
-                const drawer = $("note-tag-manager-drawer");
-                drawer?.classList.toggle("hidden");
-                if (drawer && !drawer.classList.contains("hidden")) {
-                    syncNoteTagControls();
-                    setTimeout(() => $("new-note-tag-input")?.focus(), 30);
-                }
+                $("note-tag-manager-drawer")?.classList.toggle("hidden");
+                syncNoteTagControls();
             });
             $("create-note-tag-btn")?.addEventListener("click", () => {
                 const inp = $("new-note-tag-input");
                 if (!inp) return;
                 const created = createNoteTag(inp.value, selectedNewTagStyle);
-                if (created) inp.value = "";
+                if (created) {
+                    inp.value = "";
+                }
             });
             $("new-note-tag-input")?.addEventListener("keydown", (e) => {
                 if (e.key === "Enter") {
                     e.preventDefault();
-                    const inp = $("new-note-tag-input");
-                    if (!inp) return;
-                    const created = createNoteTag(inp.value, selectedNewTagStyle);
-                    if (created) inp.value = "";
+                    $("create-note-tag-btn")?.click();
                 }
             });
+
+            // Note Modal Controls
+            $("note-form")?.addEventListener("submit", handleNoteFormSubmit);
+            $("close-note-modal-btn")?.addEventListener("click", closeNoteModal);
+            $("cancel-note-modal-btn")?.addEventListener("click", closeNoteModal);
+            $("delete-note-btn")?.addEventListener("click", handleDeleteNoteClick);
             $("modal-type-note-btn")?.addEventListener("click", () => setModalNoteType("note", true));
             $("modal-type-checklist-btn")?.addEventListener("click", () => setModalNoteType("checklist", true));
             $("convert-to-checklist-btn")?.addEventListener("click", () => setModalNoteType("checklist", true));
@@ -4731,13 +4629,12 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
                 const txt = inp?.value.trim() || "";
                 if (txt) {
                     if (modalChecklistDraft.length === 1 && !modalChecklistDraft[0].text.trim()) {
-                        modalChecklistDraft[0] = { text: txt, checked: false };
+                        modalChecklistDraft[0].text = txt;
                     } else {
                         modalChecklistDraft.push({ text: txt, checked: false });
                     }
-                    inp.value = "";
+                    if (inp) inp.value = "";
                     renderModalChecklistItems();
-                    inp.focus();
                 } else {
                     modalChecklistDraft.push({ text: "", checked: false });
                     renderModalChecklistItems();
@@ -4754,48 +4651,164 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
                 renderModalChecklistItems();
             });
             $("note-modal-pin-btn")?.addEventListener("click", () => {
-                const currentlyPinned = $("note-pinned")?.value === "true";
-                updateNoteModalPinState(!currentlyPinned);
+                const isPinned = $("note-pinned")?.value === "true";
+                updateNoteModalPinState(!isPinned);
             });
-            $("close-note-modal-btn")?.addEventListener("click", closeNoteModal);
-            $("cancel-note-modal-btn")?.addEventListener("click", closeNoteModal);
-            $("note-form")?.addEventListener("submit", handleNoteFormSubmit);
-            $("delete-note-btn")?.addEventListener("click", handleDeleteNoteClick);
+            $("note-modal")?.addEventListener("click", (e) => {
+                if (e.target === $("note-modal")) closeNoteModal();
+            });
 
-            // Settings Modal & JSON Backup
+            // Month Navigation
+            $("prev-month-btn")?.addEventListener("click", () => {
+                activeMonthIndex--;
+                if (activeMonthIndex < 0) {
+                    activeMonthIndex = 11;
+                    activeYear--;
+                }
+                renderCalendar();
+            });
+
+            $("next-month-btn")?.addEventListener("click", () => {
+                activeMonthIndex++;
+                if (activeMonthIndex > 11) {
+                    activeMonthIndex = 0;
+                    activeYear++;
+                }
+                renderCalendar();
+            });
+
+            $("today-btn")?.addEventListener("click", () => {
+                const today = new Date();
+                activeYear = today.getFullYear();
+                activeMonthIndex = today.getMonth();
+                selectedDateKey = formatDateKey(today);
+                renderCalendar();
+            });
+
+            // Month/Year Quick Picker
+            $("month-year-picker-trigger")?.addEventListener("click", (e) => {
+                e.stopPropagation();
+                toggleMonthYearPopover();
+            });
+            $("picker-jump-today-btn")?.addEventListener("click", () => {
+                const today = new Date();
+                activeYear = today.getFullYear();
+                activeMonthIndex = today.getMonth();
+                selectedDateKey = formatDateKey(today);
+                toggleMonthYearPopover(false);
+                renderCalendar();
+            });
+            document.addEventListener("click", (e) => {
+                const popover = $("month-year-popover");
+                const trigger = $("month-year-picker-trigger");
+                if (isMonthYearPopoverOpen && popover && !popover.contains(e.target) && !trigger?.contains(e.target)) {
+                    toggleMonthYearPopover(false);
+                }
+            });
+
+            // Touch Swipe Month Navigation on Mobile
+            const touchArea = $("calendar-touch-area");
+            let touchStartX = 0;
+            let touchStartY = 0;
+            touchArea?.addEventListener("touchstart", (e) => {
+                touchStartX = e.changedTouches[0].screenX;
+                touchStartY = e.changedTouches[0].screenY;
+            }, { passive: true });
+            touchArea?.addEventListener("touchend", (e) => {
+                const dx = e.changedTouches[0].screenX - touchStartX;
+                const dy = e.changedTouches[0].screenY - touchStartY;
+                if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                    if (dx < 0) $("next-month-btn")?.click();
+                    else $("prev-month-btn")?.click();
+                }
+            }, { passive: true });
+
+            // Add / Edit Event Modals
+            $("selected-day-add-btn")?.addEventListener("click", () => openAddEventModal(selectedDateKey));
+            $("close-modal-btn")?.addEventListener("click", closeEventModal);
+            $("cancel-modal-btn")?.addEventListener("click", closeEventModal);
+            $("event-modal")?.addEventListener("click", (e) => {
+                if (e.target === $("event-modal")) closeEventModal();
+            });
+            $("event-start-date")?.addEventListener("change", (e) => {
+                const endInput = $("event-end-date");
+                if (endInput && (!endInput.value || endInput.value < e.target.value)) {
+                    endInput.value = e.target.value;
+                }
+            });
+            $("event-form")?.addEventListener("submit", handleEventFormSubmit);
+            $("delete-event-btn")?.addEventListener("click", handleDeleteClick);
+
+            // Recurring Delete Modal
+            $("delete-single-btn")?.addEventListener("click", () => executeRecurringDelete("single"));
+            $("delete-following-btn")?.addEventListener("click", () => executeRecurringDelete("following"));
+            $("delete-all-btn")?.addEventListener("click", () => executeRecurringDelete("all"));
+            $("cancel-delete-modal-btn")?.addEventListener("click", () => {
+                $("delete-recurring-modal")?.classList.add("hidden");
+                pendingDeleteEventId = null;
+            });
+
+            // Recurring Color Change Modal
+            $("color-single-btn")?.addEventListener("click", () => executeRecurringColorUpdate("single"));
+            $("color-following-btn")?.addEventListener("click", () => executeRecurringColorUpdate("following"));
+            $("color-all-btn")?.addEventListener("click", () => executeRecurringColorUpdate("all"));
+            $("cancel-color-modal-btn")?.addEventListener("click", () => {
+                $("color-recurring-modal")?.classList.add("hidden");
+                pendingColorEdit = null;
+            });
+
+            // Settings & Backup
             $("settings-btn")?.addEventListener("click", openSettingsModal);
             $("close-settings-modal-btn")?.addEventListener("click", closeSettingsModal);
             $("cancel-settings-btn")?.addEventListener("click", closeSettingsModal);
+            $("settings-modal")?.addEventListener("click", (e) => {
+                if (e.target === $("settings-modal")) closeSettingsModal();
+            });
+            document.querySelectorAll(".theme-option-btn").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    const selectedMode = btn.getAttribute("data-theme-option") || "auto";
+                    applyThemePreference(selectedMode, true);
+                });
+            });
             $("preview-ai-voice-btn")?.addEventListener("click", previewSelectedAiVoice);
             $("clear-ai-key-btn")?.addEventListener("click", () => {
                 geminiApiKey = "";
                 safeStorage.removeItem(AI_KEY_STORAGE_KEY);
                 $("ai-api-key-input").value = "";
                 if (cloudReady) pushDataToCloud();
-                showToast("API key removed");
+                showToast("Gemini API key removed");
             });
             $("settings-form")?.addEventListener("submit", (e) => {
                 e.preventDefault();
-                const chosenVoice = $("ai-voice-select").value;
-                if (VALID_VOICES.includes(chosenVoice)) {
-                    geminiVoiceName = chosenVoice;
-                    safeStorage.setItem(AI_VOICE_STORAGE_KEY, geminiVoiceName);
-                }
-                const enteredKey = cleanApiKey($("ai-api-key-input").value);
-                geminiApiKey = enteredKey;
-                if (enteredKey) {
-                    safeStorage.setItem(AI_KEY_STORAGE_KEY, enteredKey);
-                } else {
-                    safeStorage.removeItem(AI_KEY_STORAGE_KEY);
-                }
-                closeSettingsModal();
+                const newKey = cleanApiKey($("ai-api-key-input").value);
+                const newVoice = $("ai-voice-select").value || "Aoede";
+                geminiApiKey = newKey;
+                geminiVoiceName = VALID_VOICES.includes(newVoice) ? newVoice : "Aoede";
+                if (geminiApiKey) safeStorage.setItem(AI_KEY_STORAGE_KEY, geminiApiKey);
+                else safeStorage.removeItem(AI_KEY_STORAGE_KEY);
+                safeStorage.setItem(AI_VOICE_STORAGE_KEY, geminiVoiceName);
                 if (cloudReady) pushDataToCloud();
+                closeSettingsModal();
                 showToast("Settings saved");
             });
             $("save-backup-btn")?.addEventListener("click", exportBackupJson);
             $("restore-file-input")?.addEventListener("change", handleRestoreFile);
 
-            // Schedule Briefing Collapse / Refresh
+            // AI Command, Dictation & Live Voice
+            $("ai-command-form")?.addEventListener("submit", handleAiCommandSubmit);
+            $("ai-voice-btn")?.addEventListener("click", toggleSpeechDictation);
+            $("ai-live-call-btn")?.addEventListener("click", startLiveVoiceSession);
+            $("live-call-mute-btn")?.addEventListener("click", toggleLiveVoiceMute);
+            $("live-call-end-btn")?.addEventListener("click", stopLiveVoiceSession);
+            $("ai-transcript-clear-btn")?.addEventListener("click", () => {
+                const list = $("ai-transcript-list");
+                const wrapper = $("ai-transcript-wrapper");
+                if (list) list.innerHTML = "";
+                if (wrapper) wrapper.classList.add("hidden");
+                finalizeTranscriptTurn();
+            });
+
+            // Schedule Briefing Collapse & Refresh
             $("ai-briefing-toggle-btn")?.addEventListener("click", () => {
                 isBriefingCollapsed = !isBriefingCollapsed;
                 const body = $("ai-briefing-body");
@@ -4806,7 +4819,9 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
                         ? "fa-solid fa-chevron-down text-[10px] text-zinc-400 dark:text-zinc-500"
                         : "fa-solid fa-chevron-up text-[10px] text-zinc-400 dark:text-zinc-500";
                 }
-                if (!isBriefingCollapsed) generateAiScheduleBriefing();
+                if (!isBriefingCollapsed) {
+                    generateAiScheduleBriefing();
+                }
             });
             $("ai-briefing-refresh-btn")?.addEventListener("click", () => {
                 if (isBriefingCollapsed) {
@@ -4816,27 +4831,15 @@ CRITICAL HANG-UP RULE: Whenever the user says "bye", "goodbye", "that's it", "th
                     if (icon) icon.className = "fa-solid fa-chevron-up text-[10px] text-zinc-400 dark:text-zinc-500";
                 }
                 generateAiScheduleBriefing();
-                showToast("Briefing updated");
+                showToast("Briefing refreshed");
             });
-
-            // AI Command Form, Speech Dictation & Live Voice
-            $("ai-command-form")?.addEventListener("submit", handleAiCommandSubmit);
-            $("ai-voice-btn")?.addEventListener("click", toggleSpeechDictation);
-            $("ai-live-call-btn")?.addEventListener("click", startLiveVoiceSession);
-            $("live-call-end-btn")?.addEventListener("click", stopLiveVoiceSession);
-            $("live-call-mute-btn")?.addEventListener("click", toggleLiveVoiceMute);
-            $("ai-transcript-clear-btn")?.addEventListener("click", () => {
-                finalizeTranscriptTurn();
-                const list = $("ai-transcript-list");
-                if (list) list.innerHTML = "";
-                $("ai-transcript-wrapper")?.classList.add("hidden");
-            });
-
-            setupSwipeNavigation();
-            setTimeout(() => $("auth-password-input")?.focus(), 60);
         }
 
-        window.addEventListener("DOMContentLoaded", initApp);
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", initApp);
+        } else {
+            initApp();
+        }
     </script>
 </body>
 
